@@ -266,10 +266,6 @@ export function audit(level) {
 export const KABUL = {
   // Kısa gövdeli fonksiyon programı kısaltmaz; bu görevler tanımla-çağır alıştırmasıdır.
   '7-3:fonksiyonsuz': 'dene: iki tanım hazır geliyor',
-  '7-4:fonksiyonsuz': 'tek çağrı yeri: fonksiyon alıştırması', '7-5:fonksiyonsuz': 'iki blokluk gövde',
-  '7-6:fonksiyonsuz': 'olay fonksiyon çağırır alıştırması', '8-2:fonksiyonsuz': 'dene: tanımın içi doldurulur',
-  '8-5:fonksiyonsuz': 'olay fonksiyon çağırır alıştırması', '8-6:fonksiyonsuz': 'iki fonksiyon alıştırması',
-  '8-7:fonksiyonsuz': 'hata avı: program hazır geliyor', '8-8:fonksiyonsuz': 'final: fonksiyonlar istenir, zorlanmaz',
   // "Olana kadar"dan sonra düz uçuş, karar ağacını sürdürmekle aynı sonucu verir; yanlış değil.
   // Hazır programı silip rotayı elle yazmak da geçer; bu görevlerde kavram hazır programla gösterilir.
   '4-1:elle': 'tanış: olana kadar hazır geliyor', '7-3:elle': 'dene: iki tanım hazır geliyor',

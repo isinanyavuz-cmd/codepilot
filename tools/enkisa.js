@@ -184,6 +184,8 @@ export function buda(level, { library = null, limit = 20000 } = {}) {
     const copyOf = (x) => JSON.parse(JSON.stringify(x)), setup = (b) => ['on', 'define', 'setEnergy', 'setCounter'].includes(b.type);
     const last = program[program.length - 1], cruising = last && last.type === 'forever' && last.body.length === 1 && last.body[0].type === 'fwd';
     const head = program.filter(setup), flight = program.filter((b) => !setup(b));
+    // "…, T, sürekli tekrarla: G" yerine "sürekli tekrarla: …, T": öndeki döngü de G'yi çalıştırıyorsa son döngü gereksizdir.
+    if (last && last.type === 'forever' && !cruising && flight.length > 1) out.push(copyOf([...head, { type: 'forever', body: flight.slice(0, -1) }]));
     if (cruising && flight.length > 1) {
       // "…, sürekli düz uç" yerine uçuşun tamamını "sürekli tekrarla"ya almak: sondaki "olana kadar" kendiliğinden düz uçar.
       out.push(copyOf([...head, { type: 'forever', body: flight.slice(0, -1) }]));
@@ -235,15 +237,14 @@ export function libraryOf(level) {
 /**
  * Bilerek bırakılan kısa çözümler: görev → [en kısa tam yıldızlı program kaç blok, neden].
  * Buraya yazılmayan her görevde hedef (par) en kısa çözümdür; daha kısası bulunursa testler kırılır.
- * İki türü var. "Usta işi" yazımlar kavramı kullanır ve yalnızca bir blok kazandırır. Fonksiyon
- * alıştırmalarında ise tanım ile çağrı fazladan blok ister: görev fonksiyon yazdırır, kısaltmayı zorlamaz.
+ * Hepsi "usta işi" yazımlardır: görevin kavramını kullanır ve yalnızca bir blok kazandırır.
  */
 const SAR = 'uçuşun tamamı "sürekli tekrarla"ya alınınca sondaki "sürekli düz uç" gerekmez (Halka Zinciri\'nin fikri)';
-const FN = 'fonksiyon alıştırması: tanım ve çağrı fazladan blok ister, fonksiyonsuz yazım kısadır';
+const SAR2 = 'iki durak da "sürekli tekrarla"ya alınınca sondaki "sürekli güvenli uç" gerekmez; fonksiyon yine iki yerden çağrılır';
 export const KISA = {
   '4-1': [4, SAR], '4-2': [4, SAR], '4-5': [7, SAR], '4-5-b': [7, SAR], '4-6': [8, SAR], '4-8': [8, SAR], '5-8': [10, SAR], '8-1': [10, SAR], '8-4': [8, SAR],
   '4-3': [6, '"olana kadar" yerine "sürekli tekrarla" içinde "işarete vardım mı?" diye sormak bir blok kısa'],
-  '7-4': [6, FN], '7-5': [5, FN], '7-6': [8, FN], '8-2': [6, FN], '8-5': [9, FN], '8-6': [8, FN], '8-7': [13, FN], '8-8': [13, FN],
+  '7-5': [13, SAR2], '7-8': [15, SAR2], '8-g': [18, SAR2],
 };
 
 /** Bir görevin dökümü: hedef, eksiksiz taramanın sonucu, budamanın üst sınırı, kitaplıkla en kısa. */

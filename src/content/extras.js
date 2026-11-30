@@ -10,7 +10,7 @@
 import { F, L, R, fire, beam, rep, forever, ifelse, until, on, shield, setEnergy, addEnergy, setCounter, addCounter, define, call, defineN, callN } from '../engine/blocks.js';
 import { pilli } from '../engine/world.js';
 import { genWaves, withCrystals, common } from './gen.js';
-import { route, mission, wallWaves, stopWaves, steer, cruise, MOVES, LOOPS, EVENT_TOOLS, ENERGY_TOOLS, ALL_TOOLS, SENSORS } from './advanced.js';
+import { route, mission, twoStopWaves, stopFlight, stopWaves, steer, cruise, MOVES, LOOPS, EVENT_TOOLS, ENERGY_TOOLS, ALL_TOOLS, SENSORS } from './advanced.js';
 import { LEVELS, SECTORS, levelById, levelsOf } from './levels.js';
 import { ROUNDS, PY_ROUNDS } from './predict.js';
 
@@ -136,11 +136,10 @@ export const EXTRAS = [
     hint: 'Tanımın içine bir tekrarla koy ve sayısına dokunup n seç. Sonra zikzağı 2, 1 ve 2 sayılarıyla çağır; ilk aralığa düz uç, ikincisine sola kaç.',
   })),
   secret(8, mission({
-    title: 'Atlas\'ın Kalbi', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate', 'energy'], conds: ['atBeacon', ...SENSORS], library: true,
-    brief: 'En zor rota: dar geçit, korsanlar **ve** azalan enerji. Güvenli uçuşu tanımla; olaylar kalkanı ve şarjı yönetsin. Halkada sağa kaç!',
-    waves: wallWaves({ energy: [3, 6, 9], pirates: [2, 10], crystals: [4, 7, 11] }),
-    solution: () => [define('safe', steer()), on('pirate', shield()), on('energy', addEnergy(3)), setEnergy(3), until('atBeacon', call('safe')), R(), forever(call('safe'))],
-    maxBlocks: 17,
+    title: 'Atlas\'ın Kalbi', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate', 'energy'], conds: ['atBeacon', ...SENSORS], library: true, rev: 2,
+    brief: 'En zor rota: iki halka, korsanlar **ve** azalan enerji. Güvenli uçuşu tanımla; ilk halkada sağa, ikincide sola kaç. Olaylar kalkanı ve şarjı yönetsin.',
+    waves: twoStopWaves(['FRFLrFRlRFLF', 'FFLRrFFlLFFF', 'LFFRrLFlFFLF'], 4, 7, { energy: [3, 6, 9], pirates: [2, 10], crystals: [1, 11], canyon: 89 }),
+    solution: () => [define('safe', steer()), on('pirate', shield()), on('energy', addEnergy(3)), setEnergy(3), ...stopFlight()],
     hint: 'Manevra Okulu finalindeki programın aynısı; üstüne şarj olayını ve 3 enerjilik kalkışı ekle.',
   })),
 

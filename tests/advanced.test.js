@@ -402,19 +402,25 @@ test('Sektör 6: şarj etmeden ya da enerjiye bakmadan geçilemez', () => {
   }
 });
 
-test('Sektör 7: halkaya kadar çağırmak ve aynı fonksiyonu iki döngüde kullanmak gerçekten gerekli', () => {
-  const zig = levelById('7-5'), z = () => define('zigzag', R(), L());
-  assert.equal(zig.waves.length, 3);
-  for (const n of [2, 3, 4]) assert.ok(!wins(zig, [z(), rep(n, call('zigzag')), forever(F())]), `${n} zikzak saymak yetiyor`);
-  assert.ok(!wins(zig, [z(), forever(call('zigzag'))]), 'halkadan sonra zikzak sürdürülebiliyor');
-
-  const fin = levelById('7-8'), guard = () => on('pirate', shield());
-  assert.ok(!wins(fin, [define('safe', twoSensor()), guard(), forever(call('safe'))]), 'halkadaki dönüş gereksiz');
-  const inline = [guard(), until('atBeacon', twoSensor()), R(), forever(twoSensor())];
-  assert.ok(wins(fin, inline) && count(inline) > fin.maxBlocks, 'fonksiyonsuz yazım blok sınırına sığmamalı');
-  // Geçitten önce de sonra da tam karar ağacı gerekir: daha ucuz bir ikinci döngü yetmez.
-  for (const cheap of [() => ifelse('ahead', [L()], [F()]), () => ifelse('ahead', [R()], [F()]), () => ifelse('leftFree', [L()], [R()]), () => ifelse('rightFree', [R()], [L()])]) {
-    assert.ok(!wins(fin, [guard(), until('atBeacon', twoSensor()), R(), forever(cheap())]));
-    assert.ok(!wins(fin, [guard(), until('atBeacon', cheap()), R(), forever(twoSensor())]));
+test('Sektör 7: iki duraklı görevlerde aynı fonksiyon üç döngüde çağrılır ve en kısa yazım odur', () => {
+  for (const [id, head] of [['7-5', []], ['7-8', [() => on('pirate', shield())]]]) {
+    const level = levelById(id), setup = () => head.map((h) => h()), fn = () => define('safe', twoSensor());
+    assert.equal(level.waves.length, 3);
+    // Yanlış yazımlar bazı dalgalarda çıkışa varabilir ama kristalleri kaçırır: tam yıldız alamaz.
+    const eksik = (l, p) => starsOf(l, p) < 3;
+    assert.ok(eksik(level, [fn(), ...setup(), forever(call('safe'))]), `${id}: duraklardaki dönüşler gereksiz`);
+    for (const [a, b] of [[R, R], [L, L], [L, R]]) {
+      assert.ok(eksik(level, [fn(), ...setup(), until('atBeacon', call('safe')), a(), until('atBeacon', call('safe')), b(), forever(call('safe'))]), `${id}: dönüşlerin yönü fark etmiyor`);
+    }
+    assert.ok(eksik(level, [fn(), ...setup(), until('atBeacon', call('safe')), R(), forever(call('safe'))]), `${id}: tek durak yetiyor`);
+    const inline = [...setup(), until('atBeacon', twoSensor()), R(), until('atBeacon', twoSensor()), L(), forever(twoSensor())];
+    assert.ok(wins(level, inline) && count(inline) > level.par, `${id}: fonksiyonsuz yazım hedefi aşmalı`);
+    // Durakların arasında da tam karar ağacı gerekir: daha ucuz bir döngü yetmez.
+    for (const cheap of [() => ifelse('ahead', [L()], [F()]), () => ifelse('ahead', [R()], [F()])]) {
+      for (const at of [0, 1, 2]) {
+        const body = (k) => (k === at ? cheap() : twoSensor());
+        assert.ok(eksik(level, [...setup(), until('atBeacon', body(0)), R(), until('atBeacon', body(1)), L(), forever(body(2))]), `${id}: ${at}. döngü ucuz yazılabiliyor`);
+      }
+    }
   }
 });

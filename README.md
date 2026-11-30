@@ -302,9 +302,10 @@ açmak, fonksiyonu yerine yazmak, uçuşu "sürekli tekrarla"ya almak) bir üst 
 
 Hedeften kısa çözüm bulunan görev ya zorlaştırılır (bir dalga daha, yolu kesen bir kaya, tekrar
 etmeyen bir rota) ya da hedefi düzeltilir. Bilerek bırakılanlar nedenleriyle `KISA` listesindedir:
-uçuşun tamamını "sürekli tekrarla"ya alıp bir blok kazanan usta işi yazımlar ve fonksiyon
-alıştırmaları (tanım ile çağrı fazladan blok ister). Testler her görevi küçük bir bütçeyle tarar;
-listede olmayan yeni bir kısa çözüm testleri kırar.
+hepsi uçuşun tamamını "sürekli tekrarla"ya alıp tek blok kazanan usta işi yazımlardır. Fonksiyon
+görevlerinde aynı fonksiyon en az iki yerden çağrılır (sayılı geçit: "n kez çağır, dön, sürekli
+çağır"; iki durak: iki "olana kadar" ve bir "sürekli tekrarla"), böylece fonksiyonlu yazım en kısa
+yazımdır. Testler her görevi küçük bir bütçeyle tarar; listede olmayan yeni bir kısa çözüm testleri kırar.
 
 ### Yeni sahne eklemek
 
