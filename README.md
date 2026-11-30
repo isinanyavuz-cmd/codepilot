@@ -175,13 +175,18 @@ Sonra tarayıcıda `http://localhost:8080` adresini aç. Fare ve dokunmatik ekra
 
 ### Telefonda
 
-- Kod paneli bir **çekmecedir**, üç konumu var: tutamağa dokununca (ya da yukarı çekince)
-  program alanı büyür; uçuş alanına dokununca (ya da tutamağı aşağı çekince) panel küçülür,
-  alan büyür. Küçük alanın köşesindeki işaret bunu haber verir.
-- **Uçuş kipi**: gemi uçarken görev metni ve palet kendiliğinden gizlenir, uçuş alanı büyür;
-  program alanı ve düğmeler yerinde kalır. Uçuş bitince ya da programa dokununca panel geri gelir.
+- Kod paneli ekranın altına yapışık bir **çekmecedir** (çevresinde boşluk yoktur), üç konumu var:
+  tutamağa dokununca (ya da yukarı çekince) program alanı büyür; uçuş alanına dokununca (ya da
+  tutamağı aşağı çekince) panel küçülür, alan büyür. Küçük alanın köşesindeki işaret bunu haber verir.
+- **Uçuş kipi**: Uçur'a basınca görev metni, sekmeler ve palet gizlenir; panelde yalnız çalışan
+  bloklar (iki üç blok boyunda) ve düğmeler kalır, ekranın geri kalanı uçuş alanınındır. Uçuş
+  bitince panel geri gelir.
+- Kristal sayacı üst çubuktadır; altında ayrı bir satır tutmaz.
+- **Yatay telefonda** geri, kamera, ses ve kristal sayacı sol kenarda bir sütundur, sektör başlığı
+  gizlenir: uçuş alanı ekranın bütün yüksekliğini kullanır. Panel sağ kenara yapışır; uçuşta
+  program alanı paneli doldurur.
 - Sensörlerin sorduğu sorular ve cevapları (EVET / HAYIR) uçuş sırasında panelde, programın
-  hemen üstünde görünür; geniş ekranlarda bakılan karenin yanında balon olarak durur.
+  hemen üstünde görünür (dik ve yatay telefonda); geniş ekranlarda bakılan karenin yanında balon olarak durur.
 - Uzun alanlarda kamera biraz yatar: on iki sıralı bir alan da ekrana okunur boyda sığar.
 
 ## Veli paneli

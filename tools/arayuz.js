@@ -141,6 +141,23 @@ export async function measure(browser, url, size, { shots = null, scale = 1 } = 
     await snap('cekmece');
   }
 
+  // Uçuş kipi (telefon): Uçur'a basınca uçuş alanı ekranın büyük kısmını kaplamalı; program alanı
+  // ve Duraklat görünür kalmalı.
+  if (size.phone) {
+    await openLevel(page, url, '2-3');
+    await page.evaluate(() => { const { game } = window.__kp; const l = game.level; game.editor.load(l, l.solution(), [], false); game.setSpeed(1); game.onRun(); });
+    await page.waitForTimeout(500);
+    const fly = await page.evaluate(() => ({ ...window.__kp.game.rect, ws: Math.round(document.getElementById('ws').getBoundingClientRect().height) }));
+    b = await page.evaluate(boxesInPage, ['#runBtn']);
+    report.flightArea = `${Math.round(fly.w)}x${Math.round(fly.h)}`;
+    const need = W > H ? 0.8 : 0.42;
+    if (fly.h < H * need) problems.push(`Uçuşta alan yüksekliği ${Math.round(fly.h)}px: ekranın %${Math.round(need * 100)}'inden az`);
+    if (fly.ws < 90) problems.push(`Uçuşta program alanı ${fly.ws}px: çalışan blok görünmez`);
+    if (!b['#runBtn'][0] || b['#runBtn'][0].out > 0) problems.push('Uçuşta Duraklat düğmesi ekran dışında');
+    await snap('ucus');
+    await page.evaluate(() => window.__kp.game.stop());
+  }
+
   // 4. Rota ekranı: alt menü, Devam et ve en alttaki sektör etiketi menünün arkasında kalmamalı.
   await page.goto(`${url}?hepsi`);
   await page.waitForFunction(() => window.__kp?.map);
@@ -183,7 +200,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv
   const shots = process.argv[2] || null;
   const reports = await measureAll({ shots, scale: shots ? 2 : 1 });
   for (const r of reports) {
-    console.log(`${r.problems.length ? '✗' : '✓'} ${r.size}  program alanı ${r.programArea}px${r.programAreaOpen ? ` (çekmece açık ${r.programAreaOpen}px)` : ''}, alt menü ${r.dockItems} öğe`);
+    console.log(`${r.problems.length ? '✗' : '✓'} ${r.size}  ${r.flightArea ? `uçuş alanı ${r.flightArea}, ` : ''}program alanı ${r.programArea}px${r.programAreaOpen ? ` (çekmece açık ${r.programAreaOpen}px)` : ''}, alt menü ${r.dockItems} öğe`);
     for (const p of r.problems) console.log(`    - ${p}`);
   }
   process.exitCode = reports.some((r) => r.problems.length) ? 1 : 0;

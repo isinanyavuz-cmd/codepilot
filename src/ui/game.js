@@ -188,21 +188,27 @@ export class Game {
     const toast = $('toast');
     const W = window.innerWidth, H = window.innerHeight, p = $('panel').getBoundingClientRect();
     const stacked = p.width > W * 0.8;
+    // Yatay telefon: düğmeler sol kenarda bir sütundur, başlık yoktur; alan ekranın bütün yüksekliğini kullanır.
+    const side = compact && !phone;
     const top = $('track').offsetParent ? 100 : 76;
     // Dar ekranda gösterge ve alt satırdaki kristal sayacı üst çubuğun hemen altına oturur: başlık iki
     // satıra inse ya da altına görev şeridi gelse de üstüne binmezler (sabit bir piksel değeri biniyordu).
     const bar = $('game').querySelector('.top').getBoundingClientRect(), tele = $('telemetry'), hud = $('hud');
     tele.style.top = hud.style.top = '';
-    if (stacked || compact) {
+    // Dik telefonda kristal sayacı üst çubukta, kamera düğmesinin solundadır; başlık ona kadar uzanır.
+    const topEl = $('game').querySelector('.top');
+    topEl.style.right = phone && $('gems').getClientRects().length ? `${Math.round(W - hud.getBoundingClientRect().left + 6)}px` : '';
+    if (stacked || phone) {
       const y = `${Math.round(bar.bottom + 6)}px`;
       if (hud.getBoundingClientRect().top > bar.top + 30) hud.style.top = y;
       if (stacked && !tele.hidden) tele.style.top = y;
     }
     const telemetry = $('telemetry').hidden ? null : $('telemetry').getBoundingClientRect();
-    const stageTop = phone ? Math.max($('game').querySelector('.top').getBoundingClientRect().bottom, $('hud').getBoundingClientRect().bottom, telemetry?.bottom ?? 0) + 8
+    const column = side ? Math.max(bar.right, ...['camBtn', 'gameSoundBtn', 'gems'].map((id) => ($(id).getClientRects().length ? $(id).getBoundingClientRect().right : 0))) + 4 : 0;
+    const stageTop = side ? (telemetry ? telemetry.bottom + 6 : 6) : phone ? Math.max($('game').querySelector('.top').getBoundingClientRect().bottom, $('hud').getBoundingClientRect().bottom, telemetry?.bottom ?? 0) + 8
       : stacked && telemetry ? telemetry.bottom + 8 : stacked ? 66 : top;
-    const stageBottom = stacked ? p.top - 4 : telemetry ? telemetry.top - 8 : H - 6;
-    this.rect = { x: 0, y: stageTop, w: stacked ? W : p.left - 6, h: Math.max(72, stageBottom - stageTop) };
+    const stageBottom = stacked ? p.top - 4 : telemetry && !side ? telemetry.top - 8 : H - 6;
+    this.rect = { x: column, y: stageTop, w: (stacked ? W : p.left - 6) - column, h: Math.max(72, stageBottom - stageTop) };
     this.portrait = phone;
     // Dik telefonda uçuş alanı küçükse köşesinde "dokun, büyüsün" işareti durur (bkz. bindDrawer).
     // Görev metni kırpıldıysa altında "devamı" işareti durur (dokununca açılır).
@@ -215,7 +221,7 @@ export class Game {
     this.view.setRect(this.rect, this.drawer === '' && !this.flying);
     this.compact = compact; toast.classList.toggle('docked', compact);
     if (compact) {
-      const y = phone ? stageTop : Math.max(stageTop, $('game').querySelector('.top').getBoundingClientRect().bottom + 8);
+      const y = stageTop;
       Object.assign(toast.style, { left: `${this.rect.x + 8}px`, top: `${y}px`, width: `${this.rect.w - 16}px`, maxHeight: `${Math.max(90, Math.min(170, this.rect.y + this.rect.h - y - 60))}px` });
     } else Object.assign(toast.style, { left: `${this.rect.x + this.rect.w / 2}px`, top: '', width: '', maxHeight: '' });
     const scrub = $('scrub').style;
@@ -1099,8 +1105,8 @@ export class Game {
       mark(ev, here, t); return t;
     });
     this.view.showSenses([...marks.values()]);
-    // Dik telefonda balonlar küçük ızgarayı örter: sorular ve cevapları panelde, programın üstünde durur.
-    if (this.portrait) {
+    // Telefonda (dik ya da yatay) balonlar küçük ızgarayı örter: sorular ve cevapları panelde, programın üstünde durur.
+    if (this.compact) {
       $('senseBar').innerHTML = senses.map((ev, i) => `<span class="sense" style="--c:${TONE[tones[i]]}"><span class="cond">${CONDS[ev.cond].label}</span><b class="${ev.result ? '' : 'no'}">${ev.result ? 'EVET' : 'HAYIR'}</b></span>`).join('');
       return;
     }
