@@ -185,7 +185,6 @@ export class Game {
     // Telefonda (dik ya da yatay) Bip'in balonu uçuş alanının üstüne biner: panelin içine girip
     // Uçur düğmesini ekran dışına itmez, yatayda da alanın genişliğini aşmaz.
     const compact = phone || window.matchMedia('(max-height: 480px) and (orientation: landscape)').matches;
-    const toast = $('toast');
     const W = window.innerWidth, H = window.innerHeight, p = $('panel').getBoundingClientRect();
     const stacked = p.width > W * 0.8;
     // Yatay telefon: düğmeler sol kenarda bir sütundur, başlık yoktur; alan ekranın bütün yüksekliğini kullanır.
@@ -211,26 +210,20 @@ export class Game {
     const column = side ? Math.max(...['backBtn', 'camBtn', 'gameSoundBtn', 'gems'].map((id) => ($(id).getClientRects().length ? $(id).getBoundingClientRect().right : 0))) + 4 : 0;
     const stageTop = side ? (telemetry ? telemetry.bottom + 6 : 6) : phone ? Math.max($('game').querySelector('.top').getBoundingClientRect().bottom, $('hud').getBoundingClientRect().bottom, telemetry?.bottom ?? 0) + 8
       : stacked && telemetry ? telemetry.bottom + 8 : stacked ? 66 : top;
-    const stageBottom = stacked ? p.top - 4 : telemetry && !side ? telemetry.top - 8 : H - 6;
+    // Geri sarma kaydırıcısı alanın üstüne binmez: altında kendine bir şerit ayrılır.
+    const scrubEl = $('scrub'), strip = scrubEl.hidden ? 0 : scrubEl.offsetHeight + 6;
+    const stageBottom = (stacked ? p.top - 4 : telemetry && !side ? telemetry.top - 8 : H - 6) - strip;
     this.rect = { x: column, y: stageTop, w: Math.max(72, (stacked ? W : p.left - 6) - column), h: Math.max(72, stageBottom - stageTop) };
     this.portrait = phone;
-    // Dik telefonda uçuş alanı küçükse köşesinde "dokun, büyüsün" işareti durur (bkz. bindDrawer).
     // Görev metni kırpıldıysa altında "devamı" işareti durur (dokununca açılır).
     const brief = $('panel').querySelector('.brief');
     brief.classList.toggle('more', $('game').dataset.brief !== 'open' && brief.scrollHeight - brief.clientHeight > 6);
-    const peek = $('peekHint');
-    peek.hidden = !(phone && !this.quiz && this.drawer === '' && !this.flying && this.rect.h < 230);
-    if (!peek.hidden) Object.assign(peek.style, { left: '10px', top: `${this.rect.y + this.rect.h - 30}px` });
     // Çekmece oynatılınca ve uçuş kipinde arka plan (gezegen) yerinde kalır; yalnız ızgara boy değiştirir.
     // Çizimdeki bir hata düğmeleri kilitlemesin: düzenin geri kalanı (balon, kaydırıcı) yine de yerleşir.
     try { this.view.setRect(this.rect, this.drawer === '' && !this.flying); } catch (e) { console.error(e); }
-    this.compact = compact; toast.classList.toggle('docked', compact);
-    if (compact) {
-      const y = stageTop;
-      Object.assign(toast.style, { left: `${this.rect.x + 8}px`, top: `${y}px`, width: `${this.rect.w - 16}px`, maxHeight: `${Math.max(90, Math.min(170, this.rect.y + this.rect.h - y - 60))}px` });
-    } else Object.assign(toast.style, { left: `${this.rect.x + this.rect.w / 2}px`, top: '', width: '', maxHeight: '' });
+    this.compact = compact;
     const scrub = $('scrub').style;
-    scrub.right = `${W - this.rect.x - this.rect.w + 14}px`; scrub.top = `${this.rect.y + this.rect.h - (stacked ? 44 : 52)}px`;
+    scrub.right = `${W - this.rect.x - this.rect.w + 14}px`; scrub.top = `${Math.round(this.rect.y + this.rect.h + 5)}px`;
     if (this.quiz?.choices) this.renderPicks();
   }
 
@@ -416,7 +409,8 @@ export class Game {
   setStatus(s) {
     this.status = s;
     if (s !== 'won') this.showNext(null);
-    if (s !== 'failed') { this.reel = null; $('scrub').hidden = true; }
+    if (s !== 'failed' && !$('scrub').hidden) { $('scrub').hidden = true; this.layout(); }
+    if (s !== 'failed') this.reel = null;
     const btn = $('runBtn');
     const label = { idle: ['i-play', 'Uçur'], running: ['i-pause', 'Duraklat'], paused: ['i-play', 'Devam'], failed: ['i-restart', 'Tekrar dene'], won: ['i-play', 'Uçur'] }[s];
     btn.innerHTML = `${svg(label[0])}${label[1]}`;
@@ -706,7 +700,7 @@ export class Game {
     if (stop && stop.id) reel.push({ ...reel[reel.length - 1], mark: [{ id: stop.id, cls: 'err' }], last: true });
     this.reel = reel;
     const range = $('scrubRange'), on = reel.length > 2;
-    $('scrub').hidden = !on;
+    if ($('scrub').hidden === on) { $('scrub').hidden = !on; this.layout(); }
     if (!on) return;
     range.max = reel.length - 1; range.value = reel.length - 1;
     $('scrubLab').textContent = `${reel.length - 1} / ${reel.length - 1}`;
@@ -1110,38 +1104,14 @@ export class Game {
       mark(ev, here, t); return t;
     });
     this.view.showSenses([...marks.values()]);
-    // Telefonda (dik ya da yatay) balonlar küçük ızgarayı örter: sorular ve cevapları panelde, programın üstünde durur.
-    if (this.compact) {
-      $('senseBar').innerHTML = senses.map((ev, i) => `<span class="sense" style="--c:${TONE[tones[i]]}"><span class="cond">${CONDS[ev.cond].label}</span><b class="${ev.result ? '' : 'no'}">${ev.result ? 'EVET' : 'HAYIR'}</b></span>`).join('');
-      return;
-    }
-    const side = senses.find((ev) => ev.cond !== 'ahead');
-    const taken = new Set();
-    for (const [i, ev] of senses.entries()) {
-      const el = document.createElement('div'); el.className = 'call';
-      el.style.setProperty('--c', TONE[tones[i]]);
-      el.innerHTML = `<span class="cond">${CONDS[ev.cond].label}</span><span class="ans ${ev.result ? '' : 'no'}">${svg(ev.result ? 'i-check' : 'i-cross')}${ev.result ? 'EVET' : 'HAYIR'}</span>`;
-      box.append(el);
-      const cell = this.view.cellBox(ev.cell), w = el.offsetWidth, r = this.rect;
-      const fits = { left: cell.left - 26 - w > r.x + 6, right: cell.right + 26 + w < r.x + r.w - 6 };
-      // Yan sensörün etiketi kendi tarafına, ön sensörünki karşı tarafa konur; sığmazsa karenin üstüne.
-      const want = ev.cond === 'rightFree' ? 'right' : ev.cond === 'leftFree' ? 'left' : side && side.cond === 'leftFree' ? 'right' : 'left';
-      const other = want === 'left' ? 'right' : 'left';
-      const place = fits[want] && !taken.has(want) ? want : fits[other] && !taken.has(other) ? other : 'top';
-      taken.add(place);
-      if (place === 'top') {
-        el.classList.add('top');
-        el.style.left = `${Math.max(r.x + w / 2 + 6, Math.min(r.x + r.w - w / 2 - 6, (cell.left + cell.right) / 2))}px`;
-        el.style.top = `${cell.y - (cell.right - cell.left) * 0.42 - 12}px`;
-      } else {
-        el.classList.toggle('right', place === 'right');
-        el.style.left = `${place === 'left' ? cell.left - 26 : cell.right + 26}px`; el.style.top = `${cell.y}px`;
-      }
-      // Son güvence: balon uçuş alanının kenarından taşıyorsa (panelin altına ya da ekran dışına) içeri kaydırılır.
-      const b = el.getBoundingClientRect(), lo = r.x + 6, hi = Math.min(window.innerWidth, r.x + r.w) - 6;
-      const shift = b.left < lo ? lo - b.left : b.right > hi ? hi - b.right : 0;
-      if (shift) el.style.left = `${parseFloat(el.style.left) + shift}px`;
-    }
+    // Sorular ve cevapları panelde, programın hemen üstünde durur: uçuş alanında yalnız bakılan kareler
+    // işaretlenir, üstüne balon binmez.
+    // Aynı soru aynı adımda birkaç kez sorulduysa (iç içe koşullar) bir kez yazılır.
+    const seen = new Set();
+    $('senseBar').innerHTML = senses.map((ev, i) => {
+      const k = `${ev.cond}:${ev.result}`; if (seen.has(k)) return ''; seen.add(k);
+      return `<span class="sense" style="--c:${TONE[tones[i]]}"><span class="cond">${CONDS[ev.cond].label}</span><b class="${ev.result ? '' : 'no'}">${ev.result ? 'EVET' : 'HAYIR'}</b></span>`;
+    }).join('');
   }
   hideCall() { $('calls').replaceChildren(); $('senseBar').replaceChildren(); this.view.hideSense(); }
 
@@ -1161,7 +1131,7 @@ export class Game {
    */
   showToast(kind, text, { sub = '', mood = null, buttons = [], quiet = false } = {}) {
     const el = $('toast');
-    el.className = `toast glass ${kind} ${this.compact ? 'docked' : ''}`;
+    el.className = `toast ${kind}`;
     el.innerHTML = `${robot(mood || (kind === 'bad' ? 'sad' : kind === 'good' ? 'happy' : 'idle'))}<div class="say">${rich(text)}${sub ? `<span class="hint">${rich(sub)}</span>` : ''}</div>`;
     if (buttons.length) {
       const box = document.createElement('div'); box.className = 'tbtns';
@@ -1172,10 +1142,12 @@ export class Game {
       }
       el.append(box);
     }
-    el.hidden = false;
+    el.hidden = false; el.scrollTop = 0;
+    // Balon panelin içindedir (uçuş alanının üstünü kapatmaz): panelin boyu değişebilir, alan yeniden ölçülür.
+    this.layout();
     if (!quiet) this.voice.say(`${text} ${sub}`);
   }
-  hideToast() { $('toast').hidden = true; }
+  hideToast() { const el = $('toast'); if (el.hidden) return; el.hidden = true; this.layout(); }
 
   showOverlay(card) { showCard(card); }
   hideOverlay() { hideCard(); }

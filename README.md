@@ -185,8 +185,10 @@ Sonra tarayıcıda `http://localhost:8080` adresini aç. Fare ve dokunmatik ekra
 - **Yatay telefonda** geri, kamera, ses ve kristal sayacı sol kenarda bir sütundur, sektör başlığı
   gizlenir: uçuş alanı ekranın bütün yüksekliğini kullanır. Panel sağ kenara yapışır; uçuşta
   program alanı paneli doldurur.
-- Sensörlerin sorduğu sorular ve cevapları (EVET / HAYIR) uçuş sırasında panelde, programın
-  hemen üstünde görünür (dik ve yatay telefonda); geniş ekranlarda bakılan karenin yanında balon olarak durur.
+- **Uçuş alanının üstünü hiçbir şey kapatmaz** (her ekranda): Bip'in uyarı ve ipucu balonu kod
+  panelinin en üstünde durur (telefonda görev metninin yerine geçer); sensörlerin sorduğu sorular ve
+  cevapları (EVET / HAYIR) panelde, programın hemen üstündedir; geri sarma kaydırıcısı alanın
+  altında kendi şeridindedir.
 - Uzun alanlarda kamera biraz yatar: on iki sıralı bir alan da ekrana okunur boyda sığar.
 
 ## Veli paneli

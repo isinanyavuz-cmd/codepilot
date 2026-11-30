@@ -11,8 +11,8 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Kod Pilotu</title>
-<link rel="stylesheet" href="css/style.css?v=4b6f392e">
-<meta name="surum" content="5346c75">
+<link rel="stylesheet" href="css/style.css?v=b9e6e026">
+<meta name="surum" content="cd5c5a9">
 <script type="importmap">
 {
  "imports": {
@@ -39,7 +39,7 @@
   "./src/storage.js": "./src/storage.js?v=3117dba3",
   "./src/ui/copilot.js": "./src/ui/copilot.js?v=514243d9",
   "./src/ui/editor.js": "./src/ui/editor.js?v=99c517f4",
-  "./src/ui/game.js": "./src/ui/game.js?v=1e6b4f76",
+  "./src/ui/game.js": "./src/ui/game.js?v=9b769a91",
   "./src/ui/hangar.js": "./src/ui/hangar.js?v=e8455007",
   "./src/ui/map.js": "./src/ui/map.js?v=2e903761",
   "./src/ui/overlay.js": "./src/ui/overlay.js?v=ddb095f4",
@@ -89,6 +89,7 @@
 
   <aside class="code glass" id="panel">
     <button class="drawer" id="drawerBtn" aria-label="Program alanını büyüt" aria-expanded="false" aria-controls="panel"><i></i></button>
+    <div id="toast" class="toast" role="status" hidden></div>
     <div class="brief">
       <div class="row"><span class="lab" id="missionNo">GÖREV 1 / 8</span><span class="chip" id="conceptChip">Sıralama</span><button class="mini speak" id="speakBtn" aria-label="Görevi sesli oku"><svg viewBox="0 0 32 32"><use href="#i-speak"/></svg></button></div>
       <h2 id="missionTitle" tabindex="-1"></h2>
@@ -119,9 +120,7 @@
 
   <label class="scrub glass" id="scrub" hidden><span>geri sar</span><input type="range" id="scrubRange" min="0" max="1" step="1" value="1" aria-label="Uçuşu geri sar"><b id="scrubLab"></b></label>
   <div id="calls"></div>
-  <div class="peek" id="peekHint" aria-hidden="true" hidden><svg viewBox="0 0 32 32"><path d="M19 5h8v8M27 5l-9 9M13 27H5v-8M5 27l9-9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div id="picks"></div>
-  <div id="toast" class="toast glass" hidden></div>
 </section>
 
 <div id="overlay" class="overlay" hidden></div>

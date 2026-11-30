@@ -101,6 +101,15 @@ export async function measure(browser, url, size, { shots = null, scale = 1 } = 
     return [...document.querySelectorAll('#panel .tabrow > *, #panel .ctrl > *, #panel .brief .row > *')].filter((e) => e.getClientRects().length)
       .map((e) => Math.round(e.getBoundingClientRect().right - p.right + 4)).filter((d) => d > 1); });
   if (inner.length) problems.push(`Paneldeki ${inner.length} öğe panelin sağ kenarını ${Math.max(...inner)}px aşıyor`);
+  // Uçuş alanının üstünü hiçbir şey kapatmamalı: Bip'in balonu panelde, geri sarma alanın altında durur.
+  const over = await page.evaluate((phone) => { const g = window.__kp.game.rect, out = [];
+    for (const sel of phone ? ['#toast', '#scrub', '.call', '#panel', '#game > .top', '.hud', '.telemetry', '.iconbtn.gcam', '.iconbtn.gsnd'] : ['#toast', '#scrub', '.call']) for (const e of document.querySelectorAll(sel)) {
+      if (!e.getClientRects().length) continue; const r = e.getBoundingClientRect();
+      const w = Math.min(r.right, g.x + g.w) - Math.max(r.left, g.x), h = Math.min(r.bottom, g.y + g.h) - Math.max(r.top, g.y);
+      if (w > 2 && h > 2) out.push(`${sel} uçuş alanının üstüne ${Math.round(w)}x${Math.round(h)}px biniyor`); }
+    return out; }, !!size.phone);
+  problems.push(...over);
+  if (!b['#toast'].length) problems.push('Başarısız uçuştan sonra Bip\'in uyarısı görünmüyor');
   await snap('uyari');
 
   // 2. Sensör balonu: gemi en sağ şeritteyken sağa bakan sensör ve ön sensör birlikte.
