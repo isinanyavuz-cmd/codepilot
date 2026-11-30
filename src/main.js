@@ -35,7 +35,14 @@ async function boot() {
   });
 
   let timer = 0;
-  window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { view.resize(); game.layout(); }, 120); });
+  // Ekran döndürülünce ya da Safari'nin araç çubuğu açılıp kapanınca düzen yeniden hesaplanır. Telefonlar
+  // yeni ölçüyü geç bildirebilir: kısa bir süre sonra bir kez daha ölçülür.
+  let late = 0;
+  const relayout = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); view.resize(); game.layout(); };
+  const onResize = () => { clearTimeout(timer); clearTimeout(late); timer = setTimeout(relayout, 120); late = setTimeout(relayout, 600); };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
 
   // Bu özellikten önce geçilmiş finallerin mürettebatı da gemide sayılır.
   for (const c of CREW) if (store.stars(`${c.sector}-8`) > 0) store.rescue(c.id);

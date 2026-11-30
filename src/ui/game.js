@@ -190,25 +190,29 @@ export class Game {
     const stacked = p.width > W * 0.8;
     // Yatay telefon: düğmeler sol kenarda bir sütundur, başlık yoktur; alan ekranın bütün yüksekliğini kullanır.
     const side = compact && !phone;
+    // Çekmece yalnız dik telefonda vardır: başka bir düzene geçilince (ekran döndürülünce) konumu sıfırlanır.
+    if (!phone && this.drawer !== '') { $('game').dataset.drawer = ''; $('drawerBtn').setAttribute('aria-expanded', 'false'); }
     const top = $('track').offsetParent ? 100 : 76;
     // Dar ekranda gösterge ve alt satırdaki kristal sayacı üst çubuğun hemen altına oturur: başlık iki
     // satıra inse ya da altına görev şeridi gelse de üstüne binmezler (sabit bir piksel değeri biniyordu).
-    const bar = $('game').querySelector('.top').getBoundingClientRect(), tele = $('telemetry'), hud = $('hud');
-    tele.style.top = hud.style.top = '';
+    const topEl = $('game').querySelector('.top'), tele = $('telemetry'), hud = $('hud');
+    // Önceki düzenden kalan satır içi konumlar önce silinir: ekran döndürülünce eski yönün ölçüleri
+    // yeni yönün hesabına karışmasın (üst çubuk ölçülmeden önce).
+    tele.style.top = hud.style.top = topEl.style.right = '';
     // Dik telefonda kristal sayacı üst çubukta, kamera düğmesinin solundadır; başlık ona kadar uzanır.
-    const topEl = $('game').querySelector('.top');
-    topEl.style.right = phone && $('gems').getClientRects().length ? `${Math.round(W - hud.getBoundingClientRect().left + 6)}px` : '';
+    if (phone && $('gems').getClientRects().length) topEl.style.right = `${Math.round(W - hud.getBoundingClientRect().left + 6)}px`;
+    const bar = topEl.getBoundingClientRect();
     if (stacked || phone) {
       const y = `${Math.round(bar.bottom + 6)}px`;
       if (hud.getBoundingClientRect().top > bar.top + 30) hud.style.top = y;
       if (stacked && !tele.hidden) tele.style.top = y;
     }
     const telemetry = $('telemetry').hidden ? null : $('telemetry').getBoundingClientRect();
-    const column = side ? Math.max(bar.right, ...['camBtn', 'gameSoundBtn', 'gems'].map((id) => ($(id).getClientRects().length ? $(id).getBoundingClientRect().right : 0))) + 4 : 0;
+    const column = side ? Math.max(...['backBtn', 'camBtn', 'gameSoundBtn', 'gems'].map((id) => ($(id).getClientRects().length ? $(id).getBoundingClientRect().right : 0))) + 4 : 0;
     const stageTop = side ? (telemetry ? telemetry.bottom + 6 : 6) : phone ? Math.max($('game').querySelector('.top').getBoundingClientRect().bottom, $('hud').getBoundingClientRect().bottom, telemetry?.bottom ?? 0) + 8
       : stacked && telemetry ? telemetry.bottom + 8 : stacked ? 66 : top;
     const stageBottom = stacked ? p.top - 4 : telemetry && !side ? telemetry.top - 8 : H - 6;
-    this.rect = { x: column, y: stageTop, w: (stacked ? W : p.left - 6) - column, h: Math.max(72, stageBottom - stageTop) };
+    this.rect = { x: column, y: stageTop, w: Math.max(72, (stacked ? W : p.left - 6) - column), h: Math.max(72, stageBottom - stageTop) };
     this.portrait = phone;
     // Dik telefonda uçuş alanı küçükse köşesinde "dokun, büyüsün" işareti durur (bkz. bindDrawer).
     // Görev metni kırpıldıysa altında "devamı" işareti durur (dokununca açılır).
@@ -218,7 +222,8 @@ export class Game {
     peek.hidden = !(phone && !this.quiz && this.drawer === '' && !this.flying && this.rect.h < 230);
     if (!peek.hidden) Object.assign(peek.style, { left: '10px', top: `${this.rect.y + this.rect.h - 30}px` });
     // Çekmece oynatılınca ve uçuş kipinde arka plan (gezegen) yerinde kalır; yalnız ızgara boy değiştirir.
-    this.view.setRect(this.rect, this.drawer === '' && !this.flying);
+    // Çizimdeki bir hata düğmeleri kilitlemesin: düzenin geri kalanı (balon, kaydırıcı) yine de yerleşir.
+    try { this.view.setRect(this.rect, this.drawer === '' && !this.flying); } catch (e) { console.error(e); }
     this.compact = compact; toast.classList.toggle('docked', compact);
     if (compact) {
       const y = stageTop;

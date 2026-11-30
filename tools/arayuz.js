@@ -158,6 +158,32 @@ export async function measure(browser, url, size, { shots = null, scale = 1 } = 
     await page.evaluate(() => window.__kp.game.stop());
   }
 
+  // Döndürme (telefon): ekran öteki yöne çevrilip geri getirilince düzen bozulmamalı; Uçur görünür ve
+  // basılabilir kalmalı, uçuş alanı ekranın içinde olmalı, eski yöne dönünce aynı yere oturmalı.
+  if (size.phone) {
+    await openLevel(page, url, '5-6');
+    await page.evaluate(() => { const { game } = window.__kp; const l = game.level; game.editor.load(l, l.solution(), [], false); game.layout(); });
+    const state = () => page.evaluate(() => { const g = window.__kp.game, r = g.rect; return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), W: innerWidth, H: innerHeight, scroll: scrollX + scrollY }; });
+    const check = async (tag) => {
+      const st = await state(), bb = await page.evaluate(boxesInPage, ['#runBtn', '#backBtn', '#panel', '.ctrl .sq']);
+      if (st.w < 100 || st.h < 100 || st.x < 0 || st.y < 0 || st.x + st.w > st.W + 1 || st.y + st.h > st.H + 1) problems.push(`${tag}: uçuş alanı ekranın dışında ya da çok küçük (${JSON.stringify(st)})`);
+      if (st.scroll) problems.push(`${tag}: sayfa kaymış`);
+      for (const [sel, list] of Object.entries(bb)) for (const r of list) if (r.out > 1) problems.push(`${tag}: ${sel} ekrandan ${r.out}px taşıyor`);
+      for (const sel of ['#runBtn', '#backBtn', '#stepBtn', '#speedBtn']) if (!(await page.evaluate(onTopInPage, sel))) problems.push(`${tag}: ${sel} düğmesinin üstü örtülü`);
+      return st;
+    };
+    const first = await state();
+    await page.setViewportSize({ width: H, height: W }); await page.waitForTimeout(900);
+    await check('Döndürünce');
+    await page.setViewportSize({ width: W, height: H }); await page.waitForTimeout(900);
+    const back = await check('Geri döndürünce');
+    if (['x', 'y', 'w', 'h'].some((k) => Math.abs(back[k] - first[k]) > 2)) problems.push(`Geri döndürünce uçuş alanı eski yerine oturmuyor (${JSON.stringify(first)} → ${JSON.stringify(back)})`);
+    // Döndürdükten sonra Uçur'a parmakla basılabilmeli.
+    await page.tap('#runBtn'); await page.waitForTimeout(300);
+    if (!['running', 'won', 'failed'].includes(await page.evaluate(() => window.__kp.game.status))) problems.push('Döndürdükten sonra Uçur düğmesi çalışmıyor');
+    await page.evaluate(() => window.__kp.game.stop());
+  }
+
   // 4. Rota ekranı: alt menü, Devam et ve en alttaki sektör etiketi menünün arkasında kalmamalı.
   await page.goto(`${url}?hepsi`);
   await page.waitForFunction(() => window.__kp?.map);
