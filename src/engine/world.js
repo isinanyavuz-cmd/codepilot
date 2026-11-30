@@ -117,6 +117,7 @@ export function simulate(field, program, { maxTicks = 200, maxIdle = 2000, maxOp
   let energy = field.energyCells.size ? 0 : null, shielded = false, ops = 0, callDepth = 0;
   let counter = null;        // sayaç: ayarlanana kadar yoktur
   const args = [];           // çağrı yığını: parametreli manevralara verilen sayılar
+  const calling = new Set(); // şu anda çalışan manevralar
   const handlers = new Map(), functions = new Map(), activeEvents = new Set();
   // Işın silahıyla kırılan kayalar alandan silinir; asıl alan değişmesin diye kopyası kullanılır.
   const rocks = new Set(field.meteors), live = { ...field, meteors: rocks };
@@ -279,11 +280,13 @@ export function simulate(field, program, { maxTicks = 200, maxIdle = 2000, maxOp
         spin(b);
         const fn = functions.get(b.name) || (library && library[b.name] ? { body: library[b.name] } : null);
         if (!fn) stop('fail', 'function', { t: 'fail', reason: 'function', id: b.id });
-        if (++callDepth > 32) stop('fail', 'recursion', { t: 'fail', reason: 'recursion', id: b.id });
+        // Manevra kendisini (doğrudan ya da başka bir manevra üzerinden) çağıramaz: tekrar etmek döngülerin işidir.
+        if (calling.has(b.name) || callDepth >= 32) stop('fail', 'recursion', { t: 'fail', reason: 'recursion', id: b.id });
+        callDepth++; calling.add(b.name);
         if (fn.param && !Number.isInteger(b.arg)) stop('fail', 'param', { t: 'fail', reason: 'param', id: b.id });
         announce({ t: 'call', id: b.id, name: b.name, arg: fn.param ? b.arg : undefined });
         args.push(fn.param ? b.arg : null);
-        try { run(fn.body); } finally { callDepth--; args.pop(); }
+        try { run(fn.body); } finally { callDepth--; calling.delete(b.name); args.pop(); }
         return;
       }
       default: throw new Error(`Bilinmeyen blok: ${b.type}`);

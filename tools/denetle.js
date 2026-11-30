@@ -265,19 +265,14 @@ export function audit(level) {
 /** Bilerek bırakılan uyarılar: "görev:kod" → neden. Buraya eklenmeyen her uyarı testleri kırar. */
 export const KABUL = {
   // Kısa gövdeli fonksiyon programı kısaltmaz; bu görevler tanımla-çağır alıştırmasıdır.
-  '7-1:fonksiyonsuz': 'tanış: zikzak tanımı hazır geliyor', '7-2:fonksiyonsuz': 'dene: tanım hazır geliyor',
-  '7-3:fonksiyonsuz': 'dene: iki tanım hazır geliyor', '7-7:fonksiyonsuz': 'hata avı: tanım hazır geliyor',
+  '7-3:fonksiyonsuz': 'dene: iki tanım hazır geliyor',
   '7-4:fonksiyonsuz': 'tek çağrı yeri: fonksiyon alıştırması', '7-5:fonksiyonsuz': 'iki blokluk gövde',
   '7-6:fonksiyonsuz': 'olay fonksiyon çağırır alıştırması', '8-2:fonksiyonsuz': 'dene: tanımın içi doldurulur',
   '8-5:fonksiyonsuz': 'olay fonksiyon çağırır alıştırması', '8-6:fonksiyonsuz': 'iki fonksiyon alıştırması',
   '8-7:fonksiyonsuz': 'hata avı: program hazır geliyor', '8-8:fonksiyonsuz': 'final: fonksiyonlar istenir, zorlanmaz',
   // "Olana kadar"dan sonra düz uçuş, karar ağacını sürdürmekle aynı sonucu verir; yanlış değil.
-  '4-3:surekli': 'halkadan sonra yol düz', '4-6:surekli': 'halkadan sonra yol düz', '4-8:surekli': 'halkadan sonra yol düz', '5-8:surekli': 'halkadan sonra yol düz',
-  '8-1:surekli': 'halkadan sonra yol düz', '8-4:surekli': 'halkadan sonra yol düz',
-  '6-4:budama': 'şarjdan sonra uçmak iki biçimde yazılabilir; görev metni uzun olanı anlatır',
   // Hazır programı silip rotayı elle yazmak da geçer; bu görevlerde kavram hazır programla gösterilir.
-  '4-1:elle': 'tanış: olana kadar hazır geliyor', '7-1:elle': 'tanış: tanım hazır geliyor', '7-2:elle': 'dene: tanım hazır geliyor',
-  '7-3:elle': 'dene: iki tanım hazır geliyor', '7-7:elle': 'hata avı: tanım hazır geliyor',
+  '4-1:elle': 'tanış: olana kadar hazır geliyor', '7-3:elle': 'dene: iki tanım hazır geliyor',
   // Çıkmaz sokakta ayna mantık da (lazersiz yazıldığı için) çarpar; görevin dersi "kaçamıyorsan ateş et".
   '3-s:ayna': 'ayna denemesi lazersiz; çıkmaz sokakta ateş etmek gerekir',
 };

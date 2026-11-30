@@ -10,7 +10,7 @@
 import { F, L, R, fire, beam, rep, forever, ifelse, until, on, shield, setEnergy, addEnergy, setCounter, addCounter, define, call, defineN, callN } from '../engine/blocks.js';
 import { pilli } from '../engine/world.js';
 import { genWaves, withCrystals, common } from './gen.js';
-import { route, mission, wallWaves, steer, cruise, MOVES, LOOPS, EVENT_TOOLS, ENERGY_TOOLS, ALL_TOOLS, SENSORS } from './advanced.js';
+import { route, mission, wallWaves, stopWaves, steer, cruise, MOVES, LOOPS, EVENT_TOOLS, ENERGY_TOOLS, ALL_TOOLS, SENSORS } from './advanced.js';
 import { LEVELS, SECTORS, levelById, levelsOf } from './levels.js';
 import { ROUNDS, PY_ROUNDS } from './predict.js';
 
@@ -37,7 +37,8 @@ export const LASER_FROM = { fire: '1-8', beam: '6-8' };
 function extra(kind, sector, after, def) {
   const id = def.id || (kind === 'catal' ? `${sector}-${after}-b` : `${sector}-${SUFFIX[kind]}`);
   // `def.kind` verilirse korunur (ör. silah görevinin bir "hata avı" olması).
-  const level = { conds: [], events: [], functions: [], ...def, id, saveKey: id, sector, extra: kind, kind: def.kind || kind, after: `${sector}-${after}` };
+  // `rev`: görev baştan tasarlandıysa eski tasarım için kaydedilmiş program açılmaz (bkz. levels.js).
+  const level = { conds: [], events: [], functions: [], ...def, id, saveKey: def.rev ? `${id}@${def.rev}` : id, sector, extra: kind, kind: def.kind || kind, after: `${sector}-${after}` };
   level.open = OPEN[kind](level);
   // Çatal: ana görev öteki yolunu tanır; kayıt (storage.passed) ikisinden birini geçilmiş sayar.
   if (kind === 'catal') levelById(level.after).alt = id;
@@ -126,12 +127,13 @@ export const EXTRAS = [
     hint: 'Önce sayaç = 0. Kristal toplayınca olayının içine "sayacı 1 artır" koy. Uçuş: sayaç 3 olana kadar düz, sonra sağa, sonra hep düz.',
   })),
   secret(7, mission({
-    title: 'Sayı Alan Manevra', tools: ALL_TOOLS, functions: ['zigzag'], params: true,
-    brief: 'Manevralar **sayı alabilir**: zikzak (n) tanımında döngü **n kez** döner; çağırırken sayıyı sen verirsin. Bir zikzak, düz; iki zikzak, düz; iki zikzak daha.',
-    waves: [route('RLFRLRLFRLRL', { start: 1, lanes: 4, crystals: [3, 8, 11] })],
-    solution: () => [defineN('zigzag', rep('n', R(), L())), callN('zigzag', 1), F(), callN('zigzag', 2), F(), callN('zigzag', 2)],
+    title: 'Sayı Alan Manevra', tools: ALL_TOOLS, functions: ['zigzag'], params: true, rev: 2,
+    brief: 'Manevralar **sayı alabilir**: zikzak (n) tanımında döngü **n kez** döner; çağırırken sayıyı sen verirsin. İki zikzak, düz; bir zikzak, sola kaç; iki zikzak daha.',
+    // Zikzak sayıları 2, 1, 2 ve aradaki hareketler farklı: rota kendini tekrar etmez, tek bir döngüye sığmaz.
+    waves: [route('RLRLFRLLRLRL', { start: 1, lanes: 4, crystals: [4, 7, 11] })],
+    solution: () => [defineN('zigzag', rep('n', R(), L())), callN('zigzag', 2), F(), callN('zigzag', 1), L(), callN('zigzag', 2)],
     maxBlocks: 10,
-    hint: 'Tanımın içine bir tekrarla koy ve sayısına dokunup n seç. Sonra zikzağı 1, 2 ve 2 sayılarıyla çağır; aralara birer düz uç.',
+    hint: 'Tanımın içine bir tekrarla koy ve sayısına dokunup n seç. Sonra zikzağı 2, 1 ve 2 sayılarıyla çağır; ilk aralığa düz uç, ikincisine sola kaç.',
   })),
   secret(8, mission({
     title: 'Atlas\'ın Kalbi', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate', 'energy'], conds: ['atBeacon', ...SENSORS], library: true,
@@ -168,9 +170,9 @@ export const EXTRAS = [
     hint: 'Önünde meteor varsa: solun boşsa sola, değilse sağa. Yoksa düz uç.',
   }),
   fork(4, 5, mission({
-    title: 'Ters Duraklar',
+    title: 'Ters Duraklar', rev: 2,
     brief: 'İki Durak\'ın aynası: ilk mor halkaya kadar düz uç, **sola** kaç. İkinci halkaya kadar düz uç, **sağa** kaç ve çıkışa devam et.',
-    waves: [route('FFFLFFRFFF', { beacons: [3, 6], crystals: [4, 7], extra: [[1, 1], [1, 2], [1, 3], [2, 5], [2, 6]] })], conds: ['atBeacon'],
+    waves: stopWaves(-1, [[2, 6], [4, 7], [3, 5]], { canyon: 145 }), conds: ['atBeacon'],
     solution: () => [until('atBeacon', F()), L(), until('atBeacon', F()), R(), cruise()],
     hint: 'İki olana kadar döngüsü gerekiyor; arada bir sola, sonda bir sağa kaçış.',
   })),
@@ -226,12 +228,13 @@ export const EXTRAS = [
 
   // ───────────── silah serisi: her sektörde lazer o sektörün kavramını ister ─────────────
   extra('silah', 2, 5, {
-    title: 'Duvar Kuşağı',
-    brief: 'Her üç sırada bir kaya duvarı! Bir atış, üç düz uçuş… Bu deseni bir **döngüye** koy. Pilin tam dört atışlık: boşa ateş etme.',
-    waves: [pilli(['..K..', 'MMMMM', '.....', '..K..', 'MMMMM', '.....', '..K..', 'MMMMM', '.....', '..K..', 'MMMMM', '..S..'], 4)],
-    tools: [...MOVES, 'repeat', 'fire'], maxBlocks: 7, par: 5,
-    solution: () => [rep(4, fire(), F(), F(), F())],
-    hint: 'Döngünün içi: bir ateş et, üç düz uç. Döngü dört kez dönsün.',
+    title: 'Duvar Kuşağı', rev: 2,
+    brief: 'Her iki sırada bir kaya duvarı! Bir atış, iki düz uçuş… Bu deseni bir **döngüye** koy. Pilin tam altı atışlık: boşa ateş etme.',
+    // Duvarlar iki sırada bir: desen (ateş, düz, düz) tek döngüyle en kısa yazılır; iç içe döngü kısaltmaz.
+    waves: [pilli(['MMMMM', '..K..', 'MMMMM', '.....', 'MMMMM', '..K..', 'MMMMM', '.....', 'MMMMM', '..K..', 'MMMMM', '..S..'], 6)],
+    tools: [...MOVES, 'repeat', 'fire'], maxBlocks: 6, par: 4,
+    solution: () => [rep(6, fire(), F(), F())],
+    hint: 'Döngünün içi: bir ateş et, iki düz uç. Döngü altı kez dönsün.',
   }),
 
   extra('silah', 3, 6, {
@@ -272,7 +275,8 @@ export const EXTRAS = [
   extra('silah', 5, 5, mission({
     title: 'Korsan ve Kaya', tools: [...LOOPS, 'on', 'shield', 'fire'], events: ['pirate', 'rock'],
     brief: 'Yeni bir olay: **kaya görünce**. Korsan görünce kalkan, kaya görünce lazer! Uçuş döngün yalnızca düz uçsun; pil kaya sayısı kadar.',
-    waves: [pilli(['MMKMM', 'MM.MM', 'MMMMM', 'MMPMM', 'MM.MM', 'MMMMM', 'MMKMM', 'MMPMM', 'MMMMM', 'MM.MM', 'MMSMM'], 3)],
+    // İlk korsandan önce iki kaya, son korsandan önce hiç kaya yok: kalkanı kaya olayına bağlayan program geçemez.
+    waves: [pilli(['MMKMM', 'MMPMM', 'MM.MM', 'MMPMM', 'MMMMM', 'MMKMM', 'MMMMM', 'MM.MM', 'MMMMM', 'MM.MM', 'MMSMM'], 3)],
     solution: () => [on('pirate', shield()), on('rock', fire()), forever(F())],
     hint: 'İki olay bloğu: korsan görünce kalkan aç, kaya görünce ateş et. Sonra sürekli düz uç.',
   })),
@@ -290,12 +294,13 @@ export const EXTRAS = [
   })),
 
   extra('silah', 7, 5, mission({
-    title: 'Delici Manevra', tools: [...MOVES, 'repeat', 'define', 'call', 'fire'], functions: ['drill'], params: true,
-    brief: 'Duvarların kalınlığı farklı: 2, 3, 2. **Kaya kır (n)** manevrası n kez ateş etsin, sonra n kez düz uçsun. Her duvarda doğru sayıyla çağır!',
-    waves: [pilli(['MMKMM', 'MMMMM', 'MMMMM', 'MMKMM', 'MMMMM', 'MMMMM', 'MMMMM', 'MMKMM', 'MMMMM', 'MMMMM', 'MMSMM'], 7)],
-    solution: () => [defineN('drill', rep('n', fire()), rep('n', F())), callN('drill', 2), F(), callN('drill', 3), F(), callN('drill', 2), F(), F()],
+    title: 'Delici Manevra', tools: [...MOVES, 'repeat', 'define', 'call', 'fire'], functions: ['drill'], params: true, rev: 2,
+    brief: 'Duvarlar 2, 3, 2 kaya kalınlığında; aralarında demir var, kristalin olduğu yana kaç. **Kaya kır (n)** n kez ateş etsin, sonra n kez düz uçsun.',
+    // Her duvarın ardında demir durur ve sıradaki duvar yan şerittedir: bütün kayalar baştan, tek döngüyle vurulamaz.
+    waves: [pilli(['MMKMM', 'MMMMM', 'MMMMM', 'MMKDM', 'MMMMM', 'MMMMM', 'MMMMM', 'MMDKM', 'MMMMM', 'MMMMM', 'MMSMM'], 7)],
+    solution: () => [defineN('drill', rep('n', fire()), rep('n', F())), callN('drill', 2), R(), callN('drill', 3), L(), callN('drill', 2), F(), F()],
     maxBlocks: 14,
-    hint: 'Tanımda iki "tekrarla" olsun, sayılarını n yap: birinde ateş et, ötekinde düz uç. Sonra kaya kır 2, düz, kaya kır 3, düz, kaya kır 2, iki düz.',
+    hint: 'Tanımda iki "tekrarla" olsun, sayılarını n yap: birinde ateş et, ötekinde düz uç. Sonra kaya kır 2, sağa kaç, kaya kır 3, sola kaç, kaya kır 2, iki düz.',
   })),
 
   extra('silah', 8, 6, mission({
@@ -339,7 +344,8 @@ export const EXTRAS = [
     title: 'Korsan Baskını', tools: EVENT_TOOLS, events: ['pirate'], conds: ['ahead'],
     alarm: 'Kızıl Kanca beş gemisini birden üstümüze saldı! Kalkanı her biri için elle açmaya blok yetmez.',
     brief: 'Beş korsan, arada meteorlar. Olayın her korsanda yeniden çalışır; döngün meteorlara baksın.',
-    waves: [route('FFRFFFFRFFFF', { start: 1, pirates: [2, 4, 6, 9, 11], crystals: [3, 7, 10] })],
+    // Korsanlar geçit tutar: yanlarından dolaşılamaz, her biri kalkanla geçilir.
+    waves: [route('FFRFFFFRFFFF', { start: 1, pirates: [2, 4, 6, 9, 11], crystals: [3, 7, 10], guarded: true })],
     solution: () => [on('pirate', shield()), forever(ifelse('ahead', [R()], [F()]))],
     hint: 'Korsan olayı en başta, döngünün dışında dursun. Kalkan bir saldırıyı durdurur, olay onu yeniden açar.',
   })),

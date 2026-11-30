@@ -53,13 +53,13 @@ Silah görevleri:
 | `1-s` Kaya Duvarı, `1-s2` Kaya Sütunu | sıralama | ateş et; kaya sütununda güçlü lazer |
 | `1-s3` Kristal Madeni | sıralama | kristalli kayayı vur, düz kayadan kaç (pil 2) |
 | `1-s4` Ters Atış | hata avı | ateş, duvara varmadan önce gelmeli |
-| `2-s` Duvar Kuşağı | döngü | `tekrarla: ateş et, 3 düz uç` |
+| `2-s` Duvar Kuşağı | döngü | `tekrarla: ateş et, 2 düz uç` |
 | `3-s` Son Çare | eğer | kaçabiliyorsan kaç, iki yan da kapalıysa ateş et (pil 2) |
 | `3-s2` Kaya mı, Demir mi? | eğer / değilse eğer | kayaya ateş, demirden kaç |
 | `4-s` Kayalar Bitene Kadar | olana kadar | "şeridim temiz mi?" olana kadar ateş et; kaya sayısı dalgadan dalgaya değişir |
 | `5-s` Korsan ve Kaya | olaylar | korsan görünce kalkan, kaya görünce ateş |
 | `6-s` Pil Hesabı | değişkenler | "şeridimde 3+ kaya var mı?" ile ucuz lazeri seç |
-| `7-s` Delici Manevra | fonksiyonlar | sayı alan `kaya kır (n)` manevrası |
+| `7-s` Delici Manevra | fonksiyonlar | sayı alan `kaya kır (n)` manevrası; duvarlar arasında demir, şerit değiştirilir |
 | `8-s` Kızıl Kanca'nın Barikatı | final | hepsi bir arada |
 | `2-t2` Tahmin Turu: Lazer | kod okuma | lazer hangi kayayı kırar, gemi nerede durur? |
 
@@ -244,6 +244,7 @@ görev denetçisini çalıştırır; damga unutulduysa ya da bir görev bozulduy
 ```bash
 npm test          # motor, görevler, kayıt, rapor, üreteçler
 npm run denetle   # görev denetçisi (aşağıda)
+npm run enkisa    # en kısa çözüm arayıcı: hedef blok sayısı gerçekten en kısa mı? (aşağıda)
 ```
 
 | Dosya | Görev |
@@ -272,6 +273,7 @@ npm run denetle   # görev denetçisi (aşağıda)
 | `src/storage.js` | İlerleme kaydı (tarayıcıda) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Çevrimdışı çalışma ve ana ekran simgesi |
 | `tools/denetle.js` | Görev denetçisi |
+| `tools/enkisa.js` | En kısa çözüm arayıcı |
 | `tests/` | Motor, görev, üreteç, kayıt ve rapor testleri |
 
 ### Görev denetçisi
@@ -285,6 +287,24 @@ listesinde durur. Listede olmayan yeni bir uyarı testleri kırar. Tek görev:
 `npm run denetle -- 7-8`. "Hata avı" görevlerinde hazır programın tek bir hamleyle
 (bir değeri, koşulu ya da adı değiştirmek, iki bloğun sırasını değiştirmek, bir bloğu başka
 bir yere taşımak, tek blok eklemek) düzeldiğini de denetler.
+
+### En kısa çözüm arayıcı
+
+Üçüncü yıldız "hedef blok sayısını aşmamak" içindir; hedef, görevin gerçekten en kısa çözümü
+olmalıdır. Yoksa çocuk önerilenden çok daha az blokla tam yıldız alır ve görev olduğundan kolay
+görünür. `npm run enkisa` her görevin paletiyle yazılabilen programları blok sayısına göre
+küçükten büyüğe **eksiksiz** tarar ve bütün dalgaları bütün kristalleriyle geçen en kısa programı
+bulur; denetçinin aksine hiçbir kestirmeyi önceden bilmesi gerekmez (ör. rastlantıyla kendini
+tekrar eden bir rotayı tek döngüye sığdırmak, kalkanı döngüde tam zamanında açmak). Büyük paletli
+görevlerde tarama belli bir boydan sonra kesilir; orada örnek çözümü budayarak (blok silmek, kabı
+açmak, fonksiyonu yerine yazmak, uçuşu "sürekli tekrarla"ya almak) bir üst sınır arar ve
+"şu kadar bloktan azı yok" alt sınırını bildirir. Tek görev, bulunan programla: `npm run enkisa -- 4-6`.
+
+Hedeften kısa çözüm bulunan görev ya zorlaştırılır (bir dalga daha, yolu kesen bir kaya, tekrar
+etmeyen bir rota) ya da hedefi düzeltilir. Bilerek bırakılanlar nedenleriyle `KISA` listesindedir:
+uçuşun tamamını "sürekli tekrarla"ya alıp bir blok kazanan usta işi yazımlar ve fonksiyon
+alıştırmaları (tanım ile çağrı fazladan blok ister). Testler her görevi küçük bir bütçeyle tarar;
+listede olmayan yeni bir kısa çözüm testleri kırar.
 
 ### Yeni sahne eklemek
 
@@ -312,7 +332,8 @@ sensörsüz "ateş et, düz uç" kestirmelerini dener (`atesle` uyarısı).
 Şarj istasyonu bulunan bir alanda enerji sistemi etkinleşir. Olay adları `events`,
 fonksiyon adları `functions`, seçilebilir sensörler `conds` listesinde tanımlanır.
 Motor testleri enerji tüketimini, depo sınırını, olay sırasını, kalkanın tek kullanımını,
-fonksiyon çağrılarını ve hareketsiz/özyinelemeli programların durdurulmasını da kapsar.
+fonksiyon çağrılarını ve hareketsiz/özyinelemeli programların durdurulmasını da kapsar
+(bir manevra kendisini çağıramaz: tekrar etmek döngülerin işidir).
 
 Bir görevin öğrettiği kavram o görevde gerçekten işe yaramalıdır; testler bunu da
 denetler: iki sensörlü görevlerde tek yöne kaçmak yetmez ama önce sola bakan ayna

@@ -170,9 +170,10 @@ const DEFS = [
   {
     kind: 'pekistir', title: 'Üç Parça',
     brief: 'Yol üç parçadan oluşuyor: ileri, çapraz, yine ileri. Her parça için bir döngü kur.',
-    waves: [['MMM..', 'MM...', 'M...K', '.M.K.', '.MK..', '.....', '..M..', '..M..', '.S...']],
+    // Üç parçanın boyları farklı (3, 3, 4): iç içe tek bir döngüyle yazılamaz.
+    waves: [['MMMM.', 'MMM..', 'MM...', 'M...K', '.M.K.', '.MK..', '.....', '..M..', '..M..', '.S...']],
     tools: [...MOVES, 'repeat'], maxBlocks: 8, par: 6,
-    solution: () => [rep(3, F()), rep(3, R()), rep(3, F())],
+    solution: () => [rep(3, F()), rep(3, R()), rep(4, F())],
     hint: 'Döngüleri alt alta koy: biri bitince sıradaki başlar.',
   },
   {
