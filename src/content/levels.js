@@ -64,12 +64,12 @@ const DEFS = [
   // ───────────── Sektör 1 · Sıralama ─────────────
   {
     kind: 'tanis', title: 'İlk Uçuş',
-    brief: 'Gemin blokları sırayla uygular; her blok onu bir sıra ilerletir. Çıkışa varmak için bir **düz uç** daha ekle ve **Uçur**\'a bas.',
-    waves: [['...', '...', '.S.']],
+    brief: 'Bloklar sırayla çalışır. Kristali topla, bir **düz uç** daha ekle ve **Uçur**.',
+    waves: [['...', '.K.', '.S.']],
     tools: MOVES, maxBlocks: 5, par: 3,
     initial: () => [F(), F()],
     solution: () => [F(), F(), F()],
-    hint: 'Alttaki "düz uç" bloğuna dokun ya da programın sonuna sürükle.',
+    hint: 'Kristal tam yolda. Bir "düz uç" daha ekle; gemi onu alıp çıkışa varır.',
   },
   {
     kind: 'dene', title: 'İlk Manevra',

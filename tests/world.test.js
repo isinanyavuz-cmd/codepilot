@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseField, simulate, sense, stars, FAIL_TEXT } from '../src/engine/world.js';
+import { parseField, simulate, sense, stars, FAIL_TEXT, encourage } from '../src/engine/world.js';
 import { F, L, R, rep, forever, ifelse, count, clone, find, remove, toPython } from '../src/engine/blocks.js';
 
 const field = (lines) => parseField(lines);
@@ -244,4 +244,13 @@ test('güçlü lazer: şeritteki bütün kayaları birden parçalar, öteki şer
   assert.deepEqual(simulate(field(['...', '.S.']), [beam(), F(), F()]).events.find((e) => e.t === 'beam').hits, []);
   assert.equal(simulate(f, [forever(beam())]).reason, 'idle');
   assert.match(toPython([beam()]), /guclu_lazer\(\)/);
+});
+
+test('başarısızlık mesajı yakınlığı ve son dalgayı söyler', () => {
+  assert.equal(encourage({ reason: 'ended', rows: 3, y: 2, wave: 0, waves: 1 }), 'Çıkışa 1 sıra kaldı!');
+  assert.equal(encourage({ reason: 'ended', rows: 8, y: 5, wave: 2, waves: 3 }), '2/3 dalgayı geçtin! Çıkışa 3 sıra kaldı!');
+  assert.equal(encourage({ reason: 'meteor', rows: 8, y: 6, wave: 2, waves: 3 }), '2/3 dalgayı geçtin!');
+  assert.equal(encourage({ reason: 'meteor', rows: 8, y: 1, wave: 0, waves: 3 }), '');
+  assert.equal(encourage({ reason: 'ended', rows: 7, y: 4, wave: 1, waves: 3 }), 'Çıkışa 3 sıra kaldı!');
+  assert.equal(encourage({ reason: 'empty', rows: 3, y: 0, wave: 0, waves: 1 }), '');
 });

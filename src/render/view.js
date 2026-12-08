@@ -567,6 +567,16 @@ export class View {
     this.burst(p, { color: 0x6fdcff, n: 26, speed: 3.2, life: 0.5, size: 0.3, up: 0.2 });
   }
 
+  /** Görünür kristallere kısa bir pırıltı: ilk uçuşun ilk saniyelerinde taş seçilsin. */
+  sparkleCrystals() {
+    if (!this.field) return;
+    for (const c of this.crystals.values()) {
+      if (!c.visible) continue;
+      this.burst(c.position.clone(), { color: 0x7ef0ff, n: 18, speed: 1.8, life: 0.75, size: 0.26, up: 1.2 });
+      this.burst(c.position.clone(), { color: 0xffe066, n: 8, speed: 1.2, life: 0.55, size: 0.2, up: 1.4 });
+    }
+  }
+
   /** Gemi alttan süzülerek başlangıç karesine girer. */
   enter() {
     if (!this.field) return Promise.resolve();
@@ -936,14 +946,18 @@ export class View {
     await this.tween(500, () => {}, false);
   }
 
-  /** Gemi çıkış çizgisini geçtikten sonra hızlanıp uzaklaşır. `dock`: son dalgada Atlas'ın kapısına yanaşır. */
-  async win(dock = false) {
+  /** Gemi çıkış çizgisini geçtikten sonra hızlanıp uzaklaşır. `dock`: son dalgada Atlas'ın kapısına yanaşır. `party`: 1-1 çıkışında konfeti. */
+  async win(dock = false, party = false) {
     if (dock && this.gate) return this.dock();
     const a = this.ship.position.clone(), b = a.clone(), gen = this.gen; b.z -= 7;
     this.hideTarget();
     // Sıçrama: çıkış çizgisi boyunca kıvılcımlar ve ileri fırlayan ışık çizgileri (ekran parlaması yok).
     const zExit = this.gz(this.field.rows - 0.5), half = (this.field.lanes * C) / 2;
     for (let l = 0; l < this.field.lanes; l++) this.burst(new THREE.Vector3(this.gx(l), 0.3, zExit), { color: l % 2 ? this.theme.grid[1] : GREEN, n: 20, speed: 4.5, life: 0.85, size: 0.36, up: 0.5 });
+    if (party) {
+      const colors = [0xffe066, 0x7ef0ff, 0xff8ad4, 0xffffff, 0x62f0b0];
+      colors.forEach((color, i) => this.burst(new THREE.Vector3((i - 2) * 0.7, 0.8 + (i % 2) * 0.35, zExit), { color, n: 22, speed: 4.4, life: 1, size: 0.3, up: 1.25 }));
+    }
     const lines = [];
     for (let i = 0; i < 14; i++) {
       const x = (Math.random() * 2 - 1) * (half + 2.5), len = 2.5 + Math.random() * 4, mat = glow(bright(0xbfefff, 1.8), 0.9);
