@@ -11,35 +11,35 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Kod Pilotu</title>
-<link rel="stylesheet" href="css/style.css?v=b9e6e026">
-<meta name="surum" content="dcff0df">
+<link rel="stylesheet" href="css/style.css?v=490b725a">
+<meta name="surum" content="d4236ae">
 <script type="importmap">
 {
  "imports": {
-  "./src/content/advanced.js": "./src/content/advanced.js?v=02eaeec9",
+  "./src/content/advanced.js": "./src/content/advanced.js?v=589240c2",
   "./src/content/custom.js": "./src/content/custom.js?v=881baca7",
   "./src/content/daily.js": "./src/content/daily.js?v=0305f380",
   "./src/content/extras.js": "./src/content/extras.js?v=05c40498",
   "./src/content/gen.js": "./src/content/gen.js?v=c1d1e5cc",
   "./src/content/hangar.js": "./src/content/hangar.js?v=4d2029d8",
   "./src/content/hints.js": "./src/content/hints.js?v=d989e36c",
-  "./src/content/levels.js": "./src/content/levels.js?v=873064fa",
+  "./src/content/levels.js": "./src/content/levels.js?v=fafd1ae0",
   "./src/content/logbook.js": "./src/content/logbook.js?v=6b617bdb",
   "./src/content/predict.js": "./src/content/predict.js?v=20ecb22a",
   "./src/content/ranks.js": "./src/content/ranks.js?v=4a7c597a",
   "./src/content/report.js": "./src/content/report.js?v=0a018e9a",
   "./src/content/story.js": "./src/content/story.js?v=dc3001b1",
-  "./src/engine/blocks.js": "./src/engine/blocks.js?v=f6d5801f",
+  "./src/engine/blocks.js": "./src/engine/blocks.js?v=ebf6c284",
   "./src/engine/rng.js": "./src/engine/rng.js?v=09b50631",
-  "./src/engine/world.js": "./src/engine/world.js?v=01fb9798",
+  "./src/engine/world.js": "./src/engine/world.js?v=de5c528c",
   "./src/main.js": "./src/main.js?v=c1bf0ac6",
   "./src/render/models.js": "./src/render/models.js?v=08908138",
   "./src/render/themes.js": "./src/render/themes.js?v=285d926a",
-  "./src/render/view.js": "./src/render/view.js?v=a46b1123",
+  "./src/render/view.js": "./src/render/view.js?v=33169785",
   "./src/storage.js": "./src/storage.js?v=3117dba3",
   "./src/ui/copilot.js": "./src/ui/copilot.js?v=514243d9",
-  "./src/ui/editor.js": "./src/ui/editor.js?v=99c517f4",
-  "./src/ui/game.js": "./src/ui/game.js?v=9b769a91",
+  "./src/ui/editor.js": "./src/ui/editor.js?v=9c6f78c1",
+  "./src/ui/game.js": "./src/ui/game.js?v=b7e15007",
   "./src/ui/hangar.js": "./src/ui/hangar.js?v=e8455007",
   "./src/ui/map.js": "./src/ui/map.js?v=2e903761",
   "./src/ui/overlay.js": "./src/ui/overlay.js?v=ddb095f4",
@@ -96,6 +96,7 @@
       <p id="missionText"></p>
       <div class="wavebar" id="waveBar" hidden><span class="waves" id="waves"></span><span class="note" id="waveNote"></span></div>
     </div>
+    <div class="goals" id="goalChips" hidden></div>
     <div class="tabrow">
       <div class="tabs" id="tabs"><button class="on" data-tab="blocks">Blok</button><button data-tab="python">Python</button></div>
       <div class="meta">
@@ -109,6 +110,8 @@
     <pre class="py" id="py" hidden></pre>
     <div class="quizbar" id="quizBar" hidden><p id="quizAsk"></p><div class="qbtns" id="quizBtns"></div></div>
     <div class="pal"><div class="pl">BU GÖREVİN BLOKLARI</div><div class="palrow" id="pal"></div></div>
+    <div id="undoToast" class="undotoast" hidden><span>Silindi</span><button type="button" id="undoToastBtn">Geri al</button></div>
+    <div id="trash" class="trash" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-trash"/></svg><span>Silmek için bırak</span></div>
     <button class="big go next" id="nextBtn" hidden></button>
     <div class="ctrl">
       <button class="big" id="runBtn"></button>
@@ -158,6 +161,7 @@
   <symbol id="i-pilot" viewBox="0 0 32 32"><path d="M5.500 21a10.500 10.500 0 0 1 21 0v3a3 3 0 0 1-3 3h-15a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linejoin="round"/><rect x="9.500" y="16" width="13" height="5.500" rx="2.750" fill="currentColor"/><path d="M16 4v4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-ship" viewBox="0 0 32 32"><path d="M16 3c3.500 4 5 8.500 5 14v5H11v-5c0-5.500 1.500-10 5-14z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M11 15l-6 6v4l6-2M21 15l6 6v4l-6-2M13.500 26.500l2.500 3 2.500-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-count" viewBox="0 0 32 32"><path d="M12 5l-3 22M23 5l-3 22M5 12h23M4 20h23" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></symbol>
+  <symbol id="i-blocks" viewBox="0 0 32 32"><rect x="4" y="5" width="11" height="9" rx="2" fill="currentColor"/><rect x="17" y="5" width="11" height="9" rx="2" fill="currentColor"/><rect x="4" y="18" width="11" height="9" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-cam" viewBox="0 0 32 32"><rect x="3.500" y="9" width="17" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3.200"/><path d="M20.500 14l8-4v12l-8-4z" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linejoin="round"/></symbol>
   <symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="3.200"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.800 2.800M22.400 22.400l2.800 2.800M6.800 25.200l2.800-2.800M22.400 9.600l2.800-2.800" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-tool" viewBox="0 0 32 32"><path d="M20 5l7 7-13 13H7v-7z" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linejoin="round"/><path d="M16.500 8.500l7 7M5 28h22" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/></symbol>
