@@ -51,6 +51,7 @@ Bu notu ekleyen devir PR'ı da birleşene kadar açıktır.
    PR 7 ile aynı dosyalara dokunur, önce PR 7 sonuçlanmalı.
 3. Uçuş alanındaki bir saniyelik yazılar ("Kıl payı!") da panele alınsın mı?
 4. Eski dallar ve kökteki kullanılmayan iki PNG silinsin mi?
+5. Yalnız bilgisayarda duran Ryu ve AstroBlok oyunları GitHub'da saklansın mı?
 
 ## Test ve yayın
 ```bash
@@ -70,11 +71,25 @@ Windows'ta `core.autocrlf=true` iken sürüm testi yerelde kırmızı görünebi
 3. Codex promtundaki aşama 1 ve 2: oyun hissi ve eğlenceli kazalar.
 4. Kalan öneriler: [docs/devir/yapilacaklar.md](docs/devir/yapilacaklar.md).
 
+## Yalnız bilgisayarda duranlar
+24 Aralık 2026'da Sinan'ın Windows bilgisayarlarından **birine** bakıldı; öteki bilgisayarlar denetlenmedi.
+- **`CodePilot` klasörü:** 18 Kasım'dan kalma eski kopya (`claude/haiku-yeni-tasarim` dalında, `main`'in çok
+  gerisinde). Commit edilmemiş değişiklik bulunmadı. GitHub'dan silinmiş şu dalların commit'leri orada duruyor:
+  - `claude/gallant-tesla-butpkj` (`a3288c7`, 4 commit): **Ryu'nun Kod Macerası**, bu depoda bulunmayan ayrı bir oyun.
+  - `claude/opus-yeni-tasarım` (`671dfb8`) ve `claude/haiku-yeni-tasarim` (`b860b2c`): kanat lazerinin iki
+    denemesi. Lazerin başka bir sürümü `main`'de; gerek kalmadı.
+- **`AstraCodePilot` klasörü:** "AstroBlok · Uzayda blok kodlama" adlı ayrı bir deneme oyunu (19 Kasım 2026).
+  İçinde git yok, bu depoda da izi yok; tek kopya o klasör olabilir.
+
+Bu klasörler silinmeden önce Sinan'a sorulmalı. Eski kopyada çalışmaya başlamadan önce
+`git fetch origin && git switch main && git pull` gerekir.
+
 ## Yalnız eski hesapta duranlar
 - **claude.ai sayfaları** (yalnız eski hesabın sahibine açık, yeni hesapta açılmaz):
   - [Bölüm zorluğu ve yıldız eşiği raporu](https://claude.ai/artifact/Np7ahV59sfbiCP3jPK58t3): kopyası [docs/devir/bolum-zorlugu-raporu.md](docs/devir/bolum-zorlugu-raporu.md).
   - [Kod Pilotu](https://claude.ai/artifact/NagGrMT6K6MoRMoUuAEWUD): oyunun 15 Kasım 2026 tarihli eski yayını; güncel hâli bu depo.
   - [KodRobot](https://claude.ai/artifact/UNRcGLhjqNSLE5Bxwpje89): kaldırılan eski oyun.
+  - [Ryu Kod Macerası](https://claude.ai/artifact/MJrVXHBRgiSEEMWZK4xEAu): yukarıda anlatılan ayrı oyunun yayını.
 - **Proje klasöründeki ekran görüntüleri** (yaklaşık 20 MB, önce/sonra kanıtları) depoya alınmadı: hepsi bitmiş
   işlere ait ve oyundan yeniden çekilebilir. Gemi konsept görseli alındı.
 - Zamanlanmış görev yok.
