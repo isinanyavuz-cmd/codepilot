@@ -1,6 +1,6 @@
 // Görev ekranı: sahneyi açar, programı çalıştırır, olayları sırayla oynatır,
 // dalgaları ve sonucu yönetir.
-import { parseField, simulate, sense, hasMeteor, stars as calcStars, FAIL_TEXT } from '../engine/world.js';
+import { parseField, simulate, sense, hasMeteor, stars as calcStars, FAIL_TEXT, encourage } from '../engine/world.js';
 import { count, clone, pythonLines, sameBlocks, CONDS, EVENTS, FUNCTIONS } from '../engine/blocks.js';
 import { LEVELS, SECTORS, KINDS, levelsOf } from '../content/levels.js';
 import { EXTRAS, EXTRA_LABEL, SECRET_STARS, sectorStars, extrasOf } from '../content/extras.js';
@@ -28,7 +28,7 @@ export class Game {
     Object.assign(this, { view, store, sfx, music, voice, hangar, workshop, onEnter, onExit });
     this.status = 'idle'; this.loopId = 0; this.current = Promise.resolve(); this.level = null; this.tab = 'blocks';
     this.editor = new Editor({
-      ws: $('ws'), pal: $('pal'), pop: $('pop'),
+      ws: $('ws'), pal: $('pal'), pop: $('pop'), trash: $('trash'),
       onChange: () => this.programChanged(),
       onTouch: () => { if (this.status !== 'idle') this.stop(); if (this.tab !== 'blocks') this.setTab('blocks'); },
       notify: (kind) => this.notify(kind),
@@ -44,7 +44,8 @@ export class Game {
       this.applyCamera();
     });
     $('speedBtn').addEventListener('click', () => this.cycleSpeed());
-    $('undoBtn').addEventListener('click', () => { sfx.click(); if (this.status !== 'idle') this.stop(); this.editor.undo(); });
+    $('undoBtn').addEventListener('click', () => { sfx.click(); this.hideUndo(); if (this.status !== 'idle') this.stop(); this.editor.undo(); });
+    $('undoToastBtn').addEventListener('click', () => { sfx.click(); this.hideUndo(); if (this.status !== 'idle') this.stop(); this.editor.undo(); });
     $('clearBtn').addEventListener('click', () => { sfx.click(); this.editor.clear(); });
     $('backBtn').addEventListener('click', () => { sfx.click(); this.close(); });
     $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { sfx.click(); this.setTab(b.dataset.tab); } });
@@ -66,7 +67,7 @@ export class Game {
     this.bindDrawer();
     for (const id of ['quizBtns', 'picks']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) this.pickAnswer(Number(b.dataset.pick)); });
     $('speakBtn').hidden = !voice.supported;
-    $('speakBtn').addEventListener('click', () => { sfx.click(); voice.say(`${this.level.title}. ${this.level.brief}`, { force: true }); });
+    $('speakBtn').addEventListener('click', () => { sfx.click(); this.readMission({ force: true }); });
     this.setSpeed(SPEEDS.includes(store.speed) ? store.speed : 1);
   }
 
@@ -93,6 +94,7 @@ export class Game {
     $('missionNo').textContent = level.python ? EXTRA_LABEL.python : level.extra ? EXTRA_LABEL[level.extra] : `GÖREV ${level.n} / 8`; $('conceptChip').textContent = level.chip || sector.concept;
     $('panel').dataset.extra = level.extra || '';
     $('missionTitle').textContent = level.title; $('missionText').innerHTML = rich(level.brief);
+    this.renderGoals();
     this.renderTrack();
     $('waveNote').innerHTML = this.quiz?.python ? `${this.fields.length} soru: her birinde boş satırı doldur.` : this.quiz ? `${this.fields.length} soru: her birinde geminin duracağı kareyi tahmin et.`
       : `Aynı program ${this.fields.length} dalgayı da geçmeli.<span class="more"> Görmek için sayıya dokun.</span>`;
@@ -101,7 +103,7 @@ export class Game {
     const program = this.quiz ? level.rounds[0].program() : solution ?? (saved && saved.length ? clone(saved) : level.initial ? level.initial() : []);
     this.lib = this.libraryFor(level);
     this.editor.load(level, program, Object.keys(this.lib || {}), !!this.quiz);
-    this.setTab(this.quiz?.python ? 'python' : 'blocks'); this.hideToast(); this.hideCall(); this.setStatus('idle');
+    this.setTab(this.quiz?.python ? 'python' : 'blocks'); this.hideToast(); this.hideUndo(); this.hideCall(); this.setStatus('idle');
     this.refreshMeta(); this.renderWaves();
     this.resetTelemetry();
     this.layout();
@@ -111,6 +113,7 @@ export class Game {
     document.documentElement.style.setProperty('--sector', this.view.theme.accent);
     this.setScene(0);
     this.view.enter();
+    if (level.id === '1-1') this.view.sparkleCrystals();
     this.renderRecord();
     if (this.quiz) this.askRound();
     const hash = `#${level.hash ?? level.id}`;
@@ -118,7 +121,7 @@ export class Game {
     $('missionTitle').focus({ preventScroll: true });
     if (level.n === 1 && !this.store.introSeen(sector.id)) this.showStory(sector, () => this.showIntro(sector));
     else {
-      this.voice.say(`${level.title}. ${level.brief}`);
+      this.readMission();
       if (level.extra === 'gunluk' && !this.store.daily(level.day)) this.showToast('', 'Her gün yeni bir dalga!', { sub: 'Bugünün yıldızları ayrı sayılır; yarın yenisi gelir.', mood: 'happy', quiet: true });
       else if (this.lib) this.showToast('', `Kitaplığında **${Object.keys(this.lib).map((n) => FUNCTIONS[n].label).join(', ')}** var.`, { sub: 'Tanımlamadan çağırabilirsin: paletteki kitap işaretli bloğa dokun.', mood: 'happy', quiet: true });
     }
@@ -148,7 +151,7 @@ export class Game {
   close({ navigate = true } = {}) {
     this.loopId++; this.replaying = false; this.view.setField(null); this.view.setTheme(0); this.view.setCamera('ust');
     this.music.theme(0); this.music.tension(0);
-    this.hideCall(); this.hideToast(); this.hideOverlay(); this.editor.closePop(); this.voice.stop();
+    this.hideCall(); this.hideToast(); this.hideUndo(); this.hideOverlay(); this.editor.closePop(); this.voice.stop();
     $('picks').replaceChildren();
     $('game').hidden = true; $('game').dataset.fly = '';
     if (navigate && location.hash) history.pushState(null, '', location.pathname + location.search);
@@ -373,8 +376,8 @@ export class Game {
   }
 
   notify(kind) {
-    if (kind === 'add') this.sfx.drop();
-    else if (kind === 'remove') this.sfx.remove();
+    if (kind === 'add') { this.sfx.drop(); this.hideUndo(); }
+    else if (kind === 'remove') { this.sfx.remove(); this.showUndo(); }
     else if (kind === 'full') {
       this.sfx.bad();
       const c = $('counter'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
@@ -478,7 +481,7 @@ export class Game {
   }
 
   reset() {
-    this.hideCall(); this.hideToast(); this.markBlocks([]);
+    this.hideCall(); this.hideToast(); this.hideUndo(); this.markBlocks([]);
     this.results = [];
     this.view.resetShip();
     this.resetTelemetry();
@@ -641,7 +644,8 @@ export class Game {
     }
     // win
     this.markBlocks([]); sfx.win();
-    await view.win(this.wave === this.fields.length - 1);
+    if (this.level.id === '1-1') setTimeout(() => sfx.star(1), 180);
+    await view.win(this.wave === this.fields.length - 1, this.level.id === '1-1');
     if (!alive() || this.replaying) return true;
     // Python bulmacasında doğru satır gemiyi çıkışa götürür: soru burada biter.
     if (this.quiz) { this.quizEnd(null); return true; }
@@ -664,8 +668,14 @@ export class Game {
   fail(reason) {
     if (this.quiz) { this.quizEnd(reason); return; }
     this.setStatus('failed');
+    const field = this.fields[this.wave];
     const inFlight = this.fields.length > 1 && IN_FLIGHT.includes(reason);
-    const text = inFlight ? `Dalga ${this.wave + 1}: ${FAIL_TEXT[reason]}` : FAIL_TEXT[reason];
+    const cheer = encourage({ reason, rows: field.rows, y: this.sim?.ship?.y, wave: this.wave, waves: this.fields.length });
+    let text = FAIL_TEXT[reason];
+    const lastWave = this.wave === this.fields.length - 1;
+    if (reason === 'ended' && cheer) text = inFlight && !lastWave ? `Dalga ${this.wave + 1}: ${cheer}` : cheer;
+    else if (cheer) text = `${cheer} ${text}`;
+    else if (inFlight) text = `Dalga ${this.wave + 1}: ${text}`;
     // Önceki dalgayı geçen program burada takıldıysa nedeni söylenir; yoksa "çözmüştüm" diye düşünülür.
     const sub = inFlight && this.wave > 0 ? 'Programın önceki dalgayı geçti ama burada yol farklı. Aynı program bütün dalgaları geçmeli.' : '';
     // Boş programla basılan "Uçur" bir deneme sayılmaz.
@@ -1149,6 +1159,45 @@ export class Game {
   }
   hideToast() { const el = $('toast'); if (el.hidden) return; el.hidden = true; this.layout(); }
 
+  /** Silinen bloğu birkaç saniye içinde geri getiren küçük şerit. */
+  showUndo() {
+    const el = $('undoToast');
+    el.hidden = false;
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => this.hideUndo(), 4500);
+  }
+  hideUndo() { clearTimeout(this.undoTimer); const el = $('undoToast'); if (el) el.hidden = true; }
+
+  /** Görev metninin altındaki hedef rozetleri: kristal, çıkış, blok sınırı, dalga. */
+  renderGoals() {
+    const el = $('goalChips'), fields = this.fields;
+    const counts = fields.map((f) => f.crystals.size + (f.geodes?.size || 0));
+    const same = counts.length && counts.every((n) => n === counts[0]);
+    const chips = [];
+    if (same && counts[0] > 0) chips.push(['gem', 'i-gem', counts[0] === 1 ? '1 kristal' : `${counts[0]} kristal`, counts[0] === 1 ? '1 kristal topla' : `${counts[0]} kristal topla`]);
+    else if (counts.some((n) => n > 0)) chips.push(['gem', 'i-gem', 'kristal', 'Kristalleri topla']);
+    chips.push(['exit', 'i-flag', 'çıkış', 'Çıkışa ulaş']);
+    if (!this.quiz && this.level.maxBlocks) chips.push(['cap', 'i-blocks', `en çok ${this.level.maxBlocks}`, `En fazla ${this.level.maxBlocks} blok`]);
+    if (!this.quiz && fields.length > 1) chips.push(['wave', 'i-radio', `${fields.length} dalga`, `${fields.length} dalgayı da geç`]);
+    el.innerHTML = chips.map(([cls, icon, text, label]) => `<span class="gchip ${cls}" aria-label="${label}">${svg(icon)}<b>${text}</b></span>`).join('');
+    el.hidden = !chips.length;
+  }
+
+  /**
+   * Görevi sesli okur. İlk açılışta ses kapalı değilse kendiliğinden okunur;
+   * sonraki açılışlar sesli okuma ayarına bakar. Hoparlör düğmesi her zaman zorlar.
+   */
+  readMission({ force = false } = {}) {
+    if (!this.level) return;
+    const key = `read:${this.level.id}`;
+    const first = !this.store.seen(key);
+    if (first) this.store.markSeen(key);
+    if (!this.store.sound && !force) return;
+    if (!(force || first || this.voice.enabled)) return;
+    const goals = [...$('goalChips').querySelectorAll('.gchip')].map((e) => e.getAttribute('aria-label')).filter(Boolean).join(', ');
+    this.voice.say(`${this.level.title}. ${this.level.brief}${goals ? `. ${goals}.` : ''}`, { force: force || first });
+  }
+
   showOverlay(card) { showCard(card); }
   hideOverlay() { hideCard(); }
 
@@ -1169,7 +1218,7 @@ export class Game {
       <div class="demo"></div><div class="btns"><button class="btn primary" data-act="go">Başla${svg('i-play')}</button></div>`;
     const demo = card.querySelector('.demo');
     demo.append(hatBlock(), ...sector.intro.demo().map(renderBlock));
-    card.querySelector('[data-act]').addEventListener('click', () => { this.sfx.click(); this.store.markIntro(sector.id); this.hideOverlay(); this.voice.say(`${this.level.title}. ${this.level.brief}`); });
+    card.querySelector('[data-act]').addEventListener('click', () => { this.sfx.click(); this.store.markIntro(sector.id); this.hideOverlay(); this.readMission(); });
     this.showOverlay(card);
     this.voice.say(`${sector.intro.title}. ${sector.intro.text}`);
   }

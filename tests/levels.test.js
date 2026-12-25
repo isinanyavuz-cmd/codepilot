@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, SECTORS, KINDS, levelsOf } from '../src/content/levels.js';
+import { LEVELS, SECTORS, KINDS, levelsOf, levelById } from '../src/content/levels.js';
 import { parseField, simulate, stars } from '../src/engine/world.js';
 import { count, CONTAINERS, F, forever } from '../src/engine/blocks.js';
 
@@ -15,6 +15,20 @@ function used(program, types = new Set(), conds = new Set()) {
   }
   return { types, conds };
 }
+
+test('1-1 yolda bir kristal toplar', () => {
+  const level = levelById('1-1');
+  const field = parseField(level.waves[0]);
+  assert.equal(field.crystals.size, 1);
+  const won = simulate(field, level.solution());
+  assert.equal(won.outcome, 'win');
+  assert.equal(won.collected, won.total);
+  const early = simulate(field, level.initial());
+  assert.equal(early.outcome, 'fail');
+  assert.equal(early.reason, 'ended');
+  assert.equal(early.collected, 1);
+  assert.equal(field.rows - early.ship.y, 1);
+});
 
 test('oynanabilir her sektörde 8 sahne var ve sıra tanış → final', () => {
   const playable = SECTORS.filter((s) => !s.soon);
@@ -58,6 +72,7 @@ for (const level of LEVELS) {
       assert.ok(f.lanes >= 3 && f.lanes <= 5); assert.ok(f.rows <= 12);
     }
     assert.ok(level.brief.length < 190, 'görev metni kısa olmalı');
+    if (level.sector >= 4 && level.sector <= 8) assert.ok(level.brief.length <= 90, `${level.id} görev metni ${level.brief.length} karakter`);
   });
 }
 

@@ -158,6 +158,34 @@ export function listOf(program, parentId, key) {
   return hit ? hit.block[key] : null;
 }
 
+/** Kapsayıcının dokununca doldurulan gövdesi. "Eğer"de yeni blok "ise" dalının sonuna gider. */
+export function bodyKey(block) {
+  if (!block || !CONTAINERS[block.type]) return null;
+  return block.type === 'ifelse' ? 'then' : CONTAINERS[block.type][0];
+}
+
+/**
+ * Bloğu çocuğun seçtiği yere koyar.
+ * Kapsayıcı (döngü, eğer, olay, tanım) seçiliyse gövdesinin sonuna,
+ * başka bir blok seçiliyse hemen ardına, seçim yoksa programın sonuna.
+ * @returns seçili kalacak kimlik: kapsayıcıdaysa kapsayıcının, yoksa yeni bloğun.
+ */
+export function placeBlock(program, block, selectedId) {
+  const hit = selectedId ? find(program, selectedId) : null;
+  const key = hit && bodyKey(hit.block);
+  if (key) {
+    if (!hit.block[key]) hit.block[key] = [];
+    hit.block[key].push(block);
+    return hit.block.id;
+  }
+  if (hit) {
+    hit.list.splice(hit.index + 1, 0, block);
+    return block.id;
+  }
+  program.push(block);
+  return block.id;
+}
+
 /** İki blok listesi aynı mı (kimliklere bakmadan)? */
 export const sameBlocks = (a, b) => { const strip = (p) => JSON.stringify(p, (k, v) => (k === 'id' ? undefined : v)); return strip(a) === strip(b); };
 

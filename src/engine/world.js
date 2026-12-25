@@ -310,6 +310,17 @@ export function stars(results, blockCount, par) {
   return 1 + (allCrystals ? 1 : 0) + (blockCount <= par ? 1 : 0);
 }
 
+/**
+ * Başarısız uçuşun teşvik cümlesi. Program çıkışa varmadan biterse kalan sıra,
+ * son dalgada takılırsa geçilen dalga sayısı söylenir. Boşsa ek cümle yoktur.
+ */
+export function encourage({ reason, rows, y, wave = 0, waves = 1 } = {}) {
+  const parts = [];
+  if (waves > 1 && wave > 0 && wave === waves - 1) parts.push(`${wave}/${waves} dalgayı geçtin!`);
+  if (reason === 'ended' && Number.isInteger(rows) && Number.isInteger(y) && rows > y) parts.push(`Çıkışa ${rows - y} sıra kaldı!`);
+  return parts.join(' ');
+}
+
 export const FAIL_TEXT = {
   meteor: 'Meteora çarptın!',
   iron: 'Demir asteroide çarptın! Lazer demiri kıramaz; onun yanından kaç.',

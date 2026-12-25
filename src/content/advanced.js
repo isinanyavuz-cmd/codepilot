@@ -177,21 +177,21 @@ export const ADVANCED_LEVELS = [
   // ───────────── 4 · Olana kadar, VE / VEYA ─────────────
   mission({
     kind: 'tanis', title: 'Mor İşaret',
-    brief: 'Mor halkaya varınca döngü durur. Sonra **sağa kaç** ve çıkışa kadar **düz uç**. Eksik uçuş döngüsünü ekle.',
+    brief: 'Halkada döngü durur. Sonra **sağa kaç**, çıkışa kadar **düz uç**. Eksik döngüyü ekle.',
     waves: beaconWaves([3], 7), conds: ['atBeacon'],
     initial: () => [until('atBeacon', F()), R()], solution: beaconSolution,
     hint: 'İşaret döngüyü bitirir; uçuşu bitirmez. Sağa kaçıştan sonra sürekli düz uç.',
   }),
   mission({
     kind: 'dene', title: 'İşaret Yer Değiştiriyor',
-    brief: 'Halka her dalgada başka sırada. Kaç adım olduğunu sayma: **işarete varana kadar** uç. Döngünün içini tamamla.',
+    brief: 'Halka her dalgada başka sırada. **İşarete varana kadar** uç; içine düz uç koy.',
     waves: beaconWaves(), conds: ['atBeacon'],
     initial: () => [until('atBeacon'), R(), cruise()], solution: beaconSolution,
     hint: 'Olana kadar bloğunun içine düz uç koy. Üç farklı işarette de durmalı.',
   }),
   mission({
     kind: 'dene', title: 'İki Koşul Birlikte', rev: 2,
-    brief: 'Halkaya kadar: **meteor varsa VE sağın boşsa** sağa kaç; değilse düz uç. Halkada sağın kapalı; program orada sola kaçıp düz devam ediyor. Eksik kaçışı ekle.',
+    brief: 'Halkaya kadar: meteor **VE** sağ boşsa sağa kaç, değilse düz uç. Eksik kaçışı ekle.',
     // Halkada önü de sağı da kapalıdır: VE koşulu orada "hayır" der. Halkayı beklemeyen (sürekli tekrarlayan) program çarpar.
     waves: waves(['FRFFRFLFF', 'RFFRFFLFF', 'FRRFFFLFF'], { beacons: [6], crystals: [2, 5, 7], canyon: 43, fill: 0.3 }), conds: ['atBeacon', 'aheadAndRightFree'],
     initial: () => [until('atBeacon', ifelse('aheadAndRightFree', [], [F()])), L(), cruise()],
@@ -200,20 +200,20 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'İkisinden Biri Yeter', rev: 2,
-    brief: 'Mor halkadaysan **VEYA** önünde meteor varsa sağa kaç; ikisi de yoksa düz uç. Koşulun doğru olması için birinin olması yeter.',
+    brief: 'Halkadasan **VEYA** önünde meteor varsa sağa kaç. Biri yeter; yoksa düz uç.',
     waves: [route('FFrFRFFFF', { start: 1, beacons: [2], crystals: [3, 6], canyon: 44, fill: 0.3 })], conds: ['atBeaconOrAhead'], solution: orSolution,
     hint: 'Sürekli tekrarla içine eğer / değilse koy; koşulu VEYA sensörü olsun. Üst dala sağa kaç, alt dala düz uç.',
   }),
   mission({
     kind: 'pekistir', title: 'İki Durak', rev: 2,
-    brief: 'Halkalar her dalgada başka sırada. İlk mor halkaya kadar düz uç, sağa kaç. İkinci halkaya kadar düz uç, sola kaç ve çıkışa devam et.',
+    brief: 'İlk halkaya kadar düz uç, sağa kaç. İkinciye kadar düz uç, sola kaç, çıkışa devam et.',
     waves: stopWaves(1), conds: ['atBeacon'],
     solution: () => [until('atBeacon', F()), R(), until('atBeacon', F()), L(), cruise()],
     hint: 'İlk halkadan bir kaçışla ayrıldıktan sonra ikinci olana kadar döngüsü başlayabilir.',
   }),
   mission({
     kind: 'pekistir', title: 'Bulutsuda Sensörler', rev: 2,
-    brief: 'Halkaya kadar meteorları sensörlerle aş: sağ doluysa sola kaç. Halkada **sağa kaç**; kristal orada ve sensörler onu göremez. Sonra yol düz.',
+    brief: 'Halkaya kadar sağ doluysa sola kaç. Halkada **sağa kaç** (kristal orada), sonra düz uç.',
     // Halkadaki dönüşün önünde meteor yoktur: sensörle uçan program düz geçer ve kristali kaçırır.
     waves: waves(['RLFFLRFrFF', 'LFRRFLFrFF', 'FLLFRRFrFF'], { beacons: [7], crystals: [3, 6, 8], canyon: 46 }), conds: ['atBeacon', ...SENSORS],
     solution: () => [until('atBeacon', steer()), R(), cruise()],
@@ -221,14 +221,14 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'hata', title: 'VE mi VEYA mı?', rev: 2,
-    brief: 'Bu program meteoru görse de kaçmıyor: halka ile meteorun birlikte olmasını bekliyor. Koşula dokun: burada **VE** mi, **VEYA** mı olmalı?',
+    brief: 'Meteor görünce kaçmıyor; ikisinin birden olmasını bekliyor. Koşul **VE** mi, **VEYA** mı?',
     waves: [route('FFRFFrRFF', { start: 1, beacons: [5], crystals: [4, 7], canyon: 47, fill: 0.3 })], conds: ['atBeaconAndAhead', 'atBeaconOrAhead'],
     initial: () => [forever(ifelse('atBeaconAndAhead', [R()], [F()]))], solution: orSolution,
     hint: 'Mor halkada da kaçmalı, meteor görünce de. Birinin doğru olması yetmeli: VEYA sensörünü seç.',
   }),
   mission({
     kind: 'final', title: 'Bulutsu Finali', rev: 2,
-    brief: 'Mor işarete kadar: meteor **VE** sağ boşsa sağa; başka bir meteor varsa sola; yoksa düz. Halkada **sola kaç** (kristal orada), sonra düz uç.',
+    brief: 'İşarete kadar meteor **VE** sağ boşsa sağa, başka meteor varsa sola. Halkada **sola kaç**.',
     waves: waves(['RFLLFRFRFlFF', 'LFRFRFRFLlFF', 'FRLFLRRLFlFF'], { beacons: [9], crystals: [3, 6, 10], canyon: 48 }), conds: ['atBeacon', 'aheadAndRightFree', 'ahead'],
     solution: () => [until('atBeacon', steerCompound()), L(), cruise()],
     hint: 'VE koşulunun değilse dalına ikinci bir eğer koy: önünde meteor var mı? Döngü bitince bir sola kaç, sonra sürekli düz uç.',
@@ -237,14 +237,14 @@ export const ADVANCED_LEVELS = [
   // ───────────── 5 · Olaylar ─────────────
   mission({
     kind: 'tanis', title: 'Korsan Alarmı', tools: EVENT_TOOLS, events: ['pirate'], rev: 2,
-    brief: 'Kırmızı gemiler korsan! **Korsan görünce** bloğunun içine **kalkan aç** koy. Olay her korsanda kendiliğinden yeniden çalışır.',
+    brief: 'Kırmızı gemiler korsan! **Korsan görünce** bloğunun içine **kalkan aç** koy.',
     waves: [route('FFFFFFF', { pirates: [2, 5], crystals: [3], guarded: true, canyon: 51 })],
     initial: () => [on('pirate'), cruise()], solution: () => [on('pirate', shield()), cruise()],
     hint: 'Kalkan aç bloğunu sarı olay bloğunun içine bırak; en başa ya da uçuş döngüsünün içine değil.',
   }),
   mission({
     kind: 'dene', title: 'İşaretten Gelen Uyarı', tools: EVENT_TOOLS, events: ['beacon', 'crystal'], rev: 2,
-    brief: 'Mor işaretler korsanlardan önce geliyor. Olayın adını **işarete varınca** yap; kalkan bir sonraki saldırıya kadar açık kalır.',
+    brief: 'Mor işaret korsandan önce gelir. Olayın adını **işarete varınca** yap; kalkan açık kalır.',
     waves: [route('FFFFFFFFF', { beacons: [2, 5], pirates: [4, 7], crystals: [8], guarded: true, canyon: 52 })],
     initial: () => [on('crystal', shield()), cruise()], solution: () => [on('beacon', shield()), cruise()],
     hint: 'Olay bloğunun adına dokun. Kristal korsandan sonra geliyor, uyarı için geç!',
@@ -253,21 +253,21 @@ export const ADVANCED_LEVELS = [
     // 5-1 ile aynı işi (olayın içine kalkan koymak) tekrarlamak yerine olayların ikinci kuralı:
     // olay bloğu, hiç bitmeyen uçuş döngüsünden önce kurulmalıdır.
     kind: 'dene', title: 'Geç Kalan Olay', tools: EVENT_TOOLS, events: ['pirate'], rev: 3,
-    brief: 'Olay bloğu döngünün **altında** kalmış. Sürekli tekrarla hiç bitmediği için gemi o bloğa hiç ulaşmıyor: olayı **döngünün üstüne** taşı.',
+    brief: 'Olay döngünün altında, gemi ona hiç varmıyor. Bloğu **döngünün üstüne** taşı.',
     waves: [route('FFFFFFFF', { crystals: [2, 5], pirates: [4, 7], guarded: true, canyon: 53 })],
     initial: () => [cruise(), on('pirate', shield())], solution: () => [on('pirate', shield()), cruise()],
     hint: 'Gemi blokları yukarıdan aşağıya okur. Sarı olay bloğunu sürükleyip "sürekli tekrarla"nın üstüne bırak.',
   }),
   mission({
     kind: 'pekistir', title: 'Meteor ve Korsan', tools: EVENT_TOOLS, events: ['pirate'], conds: ['ahead'], rev: 2,
-    brief: 'Meteorları sağa kaçarak aş, korsanlara kalkanla karşılık ver. Meteorların yeri her dalgada değişiyor: sensör kararları ile olaylar birlikte çalışsın.',
+    brief: 'Meteor varsa sağa kaç. Korsan görünce kalkan aç. İkisi birlikte çalışsın.',
     waves: waves(['FFRFFRFFFF', 'RFFFRFFFFF', 'FFFRFFFRFF'], { pirates: [2, 5, 8], crystals: [3, 6], guarded: true, canyon: 54 }),
     solution: () => [on('pirate', shield()), forever(ifelse('ahead', [R()], [F()]))],
     hint: 'Kalkan meteorları durdurmaz; önünde meteor varsa yine kaçmalısın.',
   }),
   mission({
     kind: 'pekistir', title: 'İki Ayrı Haberci', tools: EVENT_TOOLS, events: ['beacon', 'crystal'], rev: 2,
-    brief: 'Korsan sensörü kapalı. Hem mor işaret hem kristal kalkanı açsın. Habercilerin ve korsanların yeri her dalgada başka: adım sayma, olaylara güven.',
+    brief: 'Hem işaret hem kristal kalkanı açsın. Yerleri her dalgada değişir; adım sayma.',
     // Her korsandan önce tek bir haberci gelir; aralıklar dalgadan dalgaya değiştiği için kalkanı adım sayarak açan çarpar.
     waves: [
       route('FFFFFFFFFF', { beacons: [2, 8], crystals: [5], pirates: [3, 6, 9], guarded: true, canyon: 55 }),
@@ -279,7 +279,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Değişen Devriye', tools: EVENT_TOOLS, events: ['pirate'], conds: SENSORS,
-    brief: 'Üç dalgada da meteorlar ve korsanlar var. Önce olayını hazırla, sonra iki sensörle güvenli yönü seç.',
+    brief: 'Önce korsan olayına kalkan koy. Sonra iki sensörle güvenli yönü seç.',
     waves: waves(['FRFLFLFRFF', 'LFFRFRFLFF', 'RFLFLFRRFF'], { pirates: [2, 5, 8], crystals: [3, 6], guarded: true, canyon: 56, fill: 0.22 }),
     solution: () => [on('pirate', shield()), forever(steer())],
     hint: 'Korsan olayı kalkanı açarken, eğer blokları meteorlar için yol seçer.',
@@ -287,14 +287,14 @@ export const ADVANCED_LEVELS = [
   mission({
     // Olayın adını değiştirmek 5-2'de yapıldı; buradaki hata olayların asıl yanılgısıdır: işi döngüye yaptırmak.
     kind: 'hata', title: 'Her Adımda Kalkan', tools: EVENT_TOOLS, events: ['pirate'], rev: 2,
-    brief: 'Bu program kalkanı **her adımda** açmaya çalışıyor; açık kalkan yeniden açılamaz. **Kalkan aç** bloğunu döngüden alıp korsan olayının içine taşı.',
+    brief: 'Kalkan her adımda açılıyor; açıkken yeniden açılmaz. Onu korsan olayının içine taşı.',
     waves: [route('FFFFFFFF', { pirates: [2, 5], crystals: [6], guarded: true, canyon: 57 })],
     initial: () => [on('pirate'), forever(shield(), F())], solution: () => [on('pirate', shield()), cruise()],
     hint: 'Kalkan yalnızca korsan görünce açılmalı. Kalkan aç bloğunu sürükleyip sarı olay bloğunun içine bırak; döngüde yalnız düz uç kalsın.',
   }),
   mission({
     kind: 'final', title: 'Korsan Bölgesi Finali', tools: EVENT_TOOLS, events: ['pirate'], conds: ['atBeacon', ...SENSORS], boss: true, rev: 2,
-    brief: 'Mor işarete kadar meteorları sensörlerle aş. Halkada **sağa kaç** (kristal orada), sonra düz uç. Korsan olayın bütün uçuşu korusun.',
+    brief: 'İşarete kadar sensörle kaç. Halkada **sağa kaç** (kristal orada), sonra düz uç.',
     // Final uzun bir devriye hattıdır: on iki sıra, dört korsan; sonuncusu çıkışın hemen önünde bekleyen kaptan.
     // Halkadaki dönüşün önünde meteor yoktur: yalnız sensörle uçan program kristali kaçırır.
     waves: waves(['RFLFFLFRFrFF', 'FLFRRFLFFrFF', 'LFRFRFLLFrFF'], { beacons: [9], pirates: [2, 5, 8, 11], crystals: [3, 6, 10], guarded: true, canyon: 58, fill: 0.22 }),
@@ -305,14 +305,14 @@ export const ADVANCED_LEVELS = [
   // ───────────── 6 · Değişkenler ─────────────
   mission({
     kind: 'tanis', title: 'İlk Enerji Değeri', tools: ENERGY_TOOLS,
-    brief: 'Altı uçuş adımı için **6 enerji** gerekiyor. Enerji bloğundaki sayıya dokun; uçarken değerin azalışını izle.',
+    brief: 'Altı adım için **6 enerji** gerek. Sayıya dokun; uçarken azalışı izle.',
     waves: [route('FFFFFF', { energy: [3], crystals: [2, 4], canyon: 61, fill: 0.5 })],
     initial: () => [setEnergy(2), rep(6, F())], solution: () => [setEnergy(6), rep(6, F())],
     hint: 'Çıkış çizgisini geçmek de bir adım. Başlangıç enerjisini 6 yap.',
   }),
   mission({
     kind: 'dene', title: 'Şarj Molaları', tools: ENERGY_TOOLS, rev: 3,
-    brief: 'Üç adımda bir yeşil şarj istasyonu var. Program dört kez 3 adım uçuyor ama hiç şarj etmiyor. Her molada **enerjiye 3 ekle**: bloğu doğru yere koy.',
+    brief: 'Üç adımda bir şarj var. Her molada **enerjiye 3 ekle**; bloğu 3 uçuşun ardına koy.',
     // Yol depodan (9) uzun: baştan 9 enerji alıp hiç şarj etmeden bitirilemez. Molalar eşit aralıklı olduğu için
     // en kısa yazım iç içe döngüdür; iskeleti hazır gelir, çocuk şarjın döngüdeki yerini bulur.
     waves: [route('FFFFFFFFFFFF', { energy: [3, 6, 9], crystals: [2, 5, 8, 11], canyon: 62, fill: 0.5 })],
@@ -322,21 +322,21 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'dene', title: 'İstasyona Bak', tools: ENERGY_TOOLS, conds: ['atEnergy'], rev: 2,
-    brief: 'Aynı rota, bu kez **saymadan**: döngü her turda sorar, **şarjda mıyım?** Öyleyse 3 enerji ekle; sonra her durumda düz uç. Eksik bloğu koy.',
+    brief: 'Sayma: her tur **şarjda mıyım?** Öyleyse 3 ekle, sonra her durumda düz uç.',
     waves: [route('FFFFFFFFFFFF', { energy: [3, 6, 9], crystals: [2, 5, 8, 11], canyon: 62, fill: 0.5 })],
     initial: () => [setEnergy(3), forever(ifelse('atEnergy', [], []), F())], solution: energyLoop,
     hint: 'Enerjiyi artır bloğunu eğerin üst dalına bırak. Düz uç eğerin dışında: şarj etse de etmese de gemi ilerler.',
   }),
   mission({
     kind: 'pekistir', title: 'Azalan Sayı', tools: ENERGY_TOOLS, conds: ['energyLow'],
-    brief: 'Enerji **3’ten azsa** istasyonda 3 ekle, sonra uç. İstasyonlar bu düşük enerji anlarına göre yerleştirildi.',
+    brief: 'Enerji **3’ten azsa** istasyonda 3 ekle, sonra uç. İstasyonlar bu anlarda.',
     waves: [route('FFFFFFFFFFFF', { energy: [1, 4, 7, 10], crystals: [2, 5, 8, 11], canyon: 64, fill: 0.5 })],
     solution: () => [setEnergy(3), forever(ifelse('energyLow', [addEnergy(3)], []), F())],
     hint: 'Enerji = 3 başlangıçta koşulu sağlamaz. İlk uçuş sonrası enerji 2 olur. Düz uç, eğer bloğunun dışında olsun.',
   }),
   mission({
     kind: 'pekistir', title: 'Gerektiği Kadar Şarj', tools: ENERGY_TOOLS, conds: ['atEnergy', 'energyLow'], rev: 3,
-    brief: '6 enerjiyle başla. Depo en çok 9 alır; taşarsa uçuş biter! Yalnızca **istasyondaysan** ve **enerji 3’ten azsa** 6 ekle: sonrası uzun yol.',
+    brief: '6 ile kalk. Depo en çok 9; taşarsa biter! İstasyondaysan ve enerjin azsa 6 ekle.',
     // Bir dalgada istasyonlar art arda, ötekinde aralıklı; sonra sekiz sıra boş. Her istasyonda şarj eden ya taşar ya yolda kalır,
     // yalnızca enerjiye bakan istasyon dışında şarja kalkar: hiçbir başlangıç değeri ve şarj miktarı iki dalgayı birden kurtarmaz.
     waves: [[1, 2, 3, 4], [1, 4]].map((energy, i) => route('FFFFFFFFFFFF', { energy, crystals: [5, 7, 9, 11], canyon: 65 + i * 97, fill: 0.5 })),
@@ -345,14 +345,14 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Enerjili Manevralar', tools: ENERGY_TOOLS, conds: ['atEnergy', ...SENSORS], rev: 2,
-    brief: 'Kaçışlar da 1 enerji harcar. Burada istasyonlar **dört adımda bir**: 4 enerjiyle kalk, istasyonda 4 ekle; yolu sensörler seçsin.',
+    brief: 'Kaçış da enerji yer. İstasyon **4 adımda bir**: 4 ile kalk, 4 ekle. Yolu sensör seçsin.',
     waves: waves(['FRLFFLRFFRLF', 'LFRFRLFFLRFF', 'RLFLRFRFLFFF'], { energy: [4, 8], crystals: [2, 6, 10], canyon: 66 }),
     solution: () => [setEnergy(4), forever(ifelse('atEnergy', [addEnergy(4)], []), steer())],
     hint: 'İstasyonların arasını say: dört adım. Başlangıç değerini ve eklenen enerjiyi 4 yap. Döngüde önce şarjı denetle, sonra manevranı seç.',
   }),
   mission({
     kind: 'hata', title: 'Sıfırla Kalkılmaz', tools: ENERGY_TOOLS, conds: ['atEnergy'], rev: 3,
-    brief: 'Şarj mantığı doğru ama gemi kalkamıyor. Başlangıç değerini düzelt: ilk istasyona kaç adım var?',
+    brief: 'Şarj doğru ama gemi kalkamıyor. İlk istasyon kaç adım? Başlangıcı düzelt.',
     waves: [route('FFFFFFFFFFFF', { energy: [4, 8], crystals: [2, 6, 10], canyon: 67, fill: 0.5 })],
     initial: () => energyLoop(0, 4),
     solution: () => energyLoop(4),
@@ -360,7 +360,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'final', title: 'Enerji Krizi Finali', tools: ENERGY_TOOLS, events: ['energy', 'pirate'], conds: SENSORS,
-    brief: 'Şarja varınca 3 enerji ekle, korsan görünce kalkan aç. 3 enerjiyle başla; sensörler geminin yolunu seçsin.',
+    brief: 'Şarja varınca 3 ekle, korsan görünce kalkan aç. **3 enerjiyle** kalk; yolu sensör seçsin.',
     waves: waves(['RLFFLRFFRLFF', 'FLFRFRFLFLRF', 'LRFRFLLFRRFF'], { energy: [3, 6, 9], pirates: [2, 5, 8], crystals: [1, 4, 7, 11], canyon: 68 }),
     solution: () => [on('energy', addEnergy(3)), on('pirate', shield()), setEnergy(3), forever(steer())],
     hint: 'İki olay da uçuş döngüsünden önce tanımlanmalı. Her dalgada enerji baştan başlar.',
@@ -369,7 +369,7 @@ export const ADVANCED_LEVELS = [
   // ───────────── 7 · Fonksiyonlar ─────────────
   mission({
     kind: 'tanis', title: 'İlk Manevran', tools: ALL_TOOLS, functions: ['zigzag'], rev: 2,
-    brief: '**Zikzak** tanımı bir sağa, bir sola kaçmalı. Eksik sola kaçışı tanımın içine ekle: dört çağrının dördü de aynı manevrayı kullanır.',
+    brief: '**Zikzak**: bir sağa, bir sola. Eksik sola kaçışı tanımın içine ekle.',
     // Palette döngü yok: sekiz hareketi tek tek dizmektense manevrayı bir kez tanımlayıp dört kez çağırmak daha kısadır.
     waves: [route('RLRLRLRL', { crystals: [2, 4, 6] })],
     initial: () => [define('zigzag', R()), ...calls('zigzag', 4)], solution: () => [zigzag(), ...calls('zigzag', 4)],
@@ -377,14 +377,14 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'dene', title: 'Tanımlamak Yetmez', tools: ALL_TOOLS, functions: ['zigzag'], rev: 2,
-    brief: 'Zikzak tanımı hazır ama gemi hareket etmiyor: tanım tek başına uçmaz. Manevranı **5 kez çağır**.',
+    brief: 'Tanım tek başına uçmaz. Zikzağı **5 kez çağır**.',
     waves: [route('RLRLRLRLRL', { crystals: [2, 5, 8] })],
     initial: () => [zigzag()], solution: () => [zigzag(), ...calls('zigzag', 5)],
     hint: 'Tanım bir tarif gibidir. Çağır bloğu tarifi uygular.',
   }),
   mission({
     kind: 'dene', title: 'İki Tarif', tools: ALL_TOOLS, functions: ['zigzag', 'straight'], rev: 2,
-    brief: 'İki tarifin var: zikzak ve düz geçiş (iki düz uçuş). Rota: zikzak, düz geçiş, iki zikzak, iki düz geçiş. Sondaki eksik çağrıyı ekle.',
+    brief: 'Sıra: zikzak, düz geçiş, iki zikzak, iki düz geçiş. Sondaki çağrıyı ekle.',
     waves: [route('RLFFRLRLFFFF', { crystals: [2, 5, 8, 11] })],
     initial: () => [zigzag(), define('straight', F(), F()), call('zigzag'), call('straight'), call('zigzag'), call('zigzag'), call('straight')],
     solution: () => [zigzag(), define('straight', F(), F()), call('zigzag'), call('straight'), call('zigzag'), call('zigzag'), call('straight'), call('straight')],
@@ -392,7 +392,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Akıllı Bir Fonksiyon', tools: ALL_TOOLS, functions: ['safe'], conds: SENSORS, rev: 2,
-    brief: '**Güvenli uçuş**a iki sensörlü kararı koy. Onu **4 kez** çağır, **sağa kaç** (kristal orada, sensörler göremez), sonra sürekli çağır. Tanımı bir kez yazman yeter!',
+    brief: '**Güvenli uçuş**a iki sensör koy. **4 kez** çağır, **sağa kaç** (kristal), sonra sürekli.',
     // Aynı karar ağacı iki döngüde gerekir: fonksiyonsuz yazım onu iki kez ister ve hedefi aşar.
     waves: gateWaves(['FRRLrLFRFF', 'LFLFrFRLFF', 'LFFFrFFLLF'], 4, { canyon: 74 }),
     solution: () => [safeFn(), ...gateFlight(4, R)],
@@ -400,7 +400,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'İşarete Kadar Çağır', tools: ALL_TOOLS, functions: ['safe'], conds: ['atBeacon', ...SENSORS], rev: 3,
-    brief: 'İki halka var. İlk halkaya kadar **güvenli uçuş**u çağır, sağa kaç; ikinci halkaya kadar yine çağır, sola kaç; sonra sürekli çağır. Tek tanım, üç çağrı!',
+    brief: 'İlk halkaya kadar çağır, sağa kaç. İkinciye kadar çağır, sola kaç. Sonra sürekli çağır.',
     // Dönüşler ters yönlü olduğu için iki durak tek bir döngüye indirgenemez; karar ağacı üç yerde gerekir.
     waves: twoStopWaves(['FFRrFFLlRRFF', 'FFLrRLRlLRRF', 'FRLrLRFlFFFF'], 3, 7, { canyon: 75 }),
     solution: () => [safeFn(), ...stopFlight()],
@@ -408,14 +408,14 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Olay ve Fonksiyon', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate'], conds: SENSORS, rev: 2,
-    brief: 'Korsan olayı kalkanı açsın; uçuşu **güvenli uçuş** yönetsin: onu **5 kez** çağır, **sola kaç** (kristal orada), sonra sürekli çağır.',
+    brief: 'Korsan olayına kalkan koy. Güvenli uçuşu **5 kez** çağır, **sola kaç**, sonra sürekli.',
     waves: gateWaves(['LRRFRlLLRFFF', 'LLFRRlLRLFFF', 'LRLFFlFFRRFF'], 5, { pirates: [2, 8], canyon: 76 }),
     solution: () => [safeFn(), on('pirate', shield()), ...gateFlight(5, L)],
     hint: 'Sıra: güvenli uçuş tanımı, korsan olayı, "tekrarla 5" içinde çağrı, sola kaç, "sürekli tekrarla" içinde çağrı.',
   }),
   mission({
     kind: 'hata', title: 'Adlar Eşleşmiyor', tools: ALL_TOOLS, functions: ['zigzag', 'straight'], rev: 2,
-    brief: 'Program tanımlanmamış bir manevrayı çağırıyor: tanımın adı yanlış konmuş. Tanımın adını çağrılarla eşleştir.',
+    brief: 'Çağrılar zikzak diyor, tanımın adı yanlış. Adı çağrılarla eşleştir.',
     waves: [route('RLRLRLRL', { start: 1, lanes: 4, crystals: [1, 3, 5, 7] })],
     initial: () => [define('straight', R(), L()), ...calls('zigzag', 4)], solution: () => [zigzag(), ...calls('zigzag', 4)],
     hint: 'Dört çağrı da zikzak diyor ama tanımın adı düz geçiş. Tanımın adına dokun ve zikzağı seç.',
@@ -423,7 +423,7 @@ export const ADVANCED_LEVELS = [
   mission({
     kind: 'final', title: 'Manevra Okulu Finali', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate'], conds: ['atBeacon', ...SENSORS], rev: 3,
     library: true,   // kitaplıktaki "güvenli uçuş" tanımlanmadan çağrılabilir
-    brief: 'Güvenli uçuşu tanımla. İlk halkaya kadar çağır, **sağa kaç**; ikinci halkaya kadar çağır, **sola kaç**; sonra sürekli çağır. Korsanları unutma!',
+    brief: 'Güvenli uçuşu tanımla. İlk halkada sağa, ikincide sola kaç. Korsana kalkanı unutma.',
     waves: twoStopWaves(['LFFrLRRlFLLF', 'RFLrFLRlLRLF', 'FRFrLRLlLRRF'], 3, 7, { pirates: [2, 9], canyon: 78 }),
     solution: () => [safeFn(), on('pirate', shield()), ...stopFlight()],
     hint: 'Aynı fonksiyon üç döngüden çağrılır: iki "olana kadar" ve sonda "sürekli tekrarla". Tanımı bir kez yazman yeter; korsan olayı en başta dursun.',
@@ -432,7 +432,7 @@ export const ADVANCED_LEVELS = [
   // ───────────── 8 · Bütün kavramların birleştiği final ─────────────
   mission({
     kind: 'tanis', title: 'Ana Gemiye Doğru', tools: ALL_TOOLS, events: ['pirate'], conds: ['atBeacon', ...SENSORS], rev: 2,
-    brief: 'Son sektöre hoş geldin! Sensörlü rota hazır ama korsanlara karşılık veren yok. En başa **korsan görünce** olayını kur, içine **kalkan aç** koy.',
+    brief: 'Rota hazır. En başa **korsan görünce** kur, içine **kalkan aç** koy.',
     // Halkada sola dönülür; dönüşün önünde meteor yoktur, onu sensörler değil halka haber verir.
     waves: waves(['FRRFLLlFFF', 'LFLFRFlFFF', 'RLFLFRlFFF'], { beacons: [6], pirates: [2, 5, 8], crystals: [3, 7], canyon: 81 }),
     initial: () => [until('atBeacon', steer()), L(), cruise()],
@@ -441,7 +441,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'dene', title: 'Otopilotun Beyni', tools: ALL_TOOLS, functions: ['safe'], conds: SENSORS, rev: 2,
-    brief: 'Güvenli uçuş iki ayrı döngüden çağrılıyor ama tanım boş. Sensörlerle karar veren fonksiyonun içini tamamla: tek tanım iki döngüyü de düzeltir.',
+    brief: 'Güvenli uçuşun içi boş. Sensör kararını yaz: tek tanım iki döngüyü de düzeltir.',
     waves: gateWaves(['FRFlLFFRFF', 'FRFlLLRFLF', 'FLFlFRLFRF'], 3, { canyon: 82 }),
     initial: () => [define('safe'), ...gateFlight(3, L)],
     solution: () => [safeFn(), ...gateFlight(3, L)],
@@ -449,7 +449,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'dene', title: 'Otomatik Şarj', tools: ALL_TOOLS, events: ['energy'],
-    brief: '**Şarja varınca** olayının içine 3 enerji eklemeyi koy. Kalkış enerjisini de sen ayarla: ilk istasyon üç adım uzakta.',
+    brief: '**Şarja varınca** 3 enerji ekle. Kalkışı ayarla: ilk istasyon 3 adım uzakta.',
     // Atlas'a giden dar koridor: üç şerit, on bir sıra; depodan (9) uzun olduğu için şarjsız geçilmez.
     waves: [route('FFFFFFFFFFF', { start: 1, lanes: 3, energy: [3, 6, 9], crystals: [2, 5, 8, 10] })],
     initial: () => [on('energy'), cruise()],
@@ -458,7 +458,7 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Mantık ve Savunma', tools: ALL_TOOLS, events: ['pirate'], conds: ['atBeacon', 'aheadAndRightFree'], rev: 2,
-    brief: 'Halkaya kadar: meteor **VE** sağ boşsa sağa kaç, yoksa düz uç. Halkada sağın kapalı: **sola kaç**, sonra düz devam et. Korsanlara olayla karşılık ver.',
+    brief: 'Halkaya kadar meteor **VE** sağ boşsa sağa, yoksa düz. Sonra **sola kaç**. Korsana kalkan.',
     // Halkada önü de sağı da kapalıdır: VE koşulu "hayır" der, halkayı beklemeyen program çarpar.
     waves: waves(['FFRFFRLFFF', 'FRFFRFLFFF', 'FFFRFFLFFF'], { beacons: [6], pirates: [2, 5, 8], crystals: [3, 7], canyon: 84 }),
     solution: () => [on('pirate', shield()), until('atBeacon', steerAnd()), L(), cruise()],
@@ -466,21 +466,21 @@ export const ADVANCED_LEVELS = [
   }),
   mission({
     kind: 'pekistir', title: 'Şarjlı Geçit', tools: ALL_TOOLS, functions: ['safe'], events: ['energy'], conds: SENSORS, rev: 2,
-    brief: 'Şarja varınca 3 enerji ekle; 3 enerjiyle kalk. **Güvenli uçuş**u tanımla: **4 kez** çağır, **sağa kaç** (kristal orada), sonra sürekli çağır.',
+    brief: 'Şarja varınca 3 ekle, **3 ile** kalk. **4 kez** çağır, **sağa kaç**, sonra sürekli.',
     waves: gateWaves(['LFRFrLFFFLRF', 'RLLFrLFFRLFF', 'LRLFrFFFFFLF'], 4, { energy: [3, 6, 9], crystals: [2, 8, 11], canyon: 85 }),
     solution: () => [safeFn(), on('energy', addEnergy(3)), setEnergy(3), ...gateFlight(4, R)],
     hint: 'Şarj olayı ve kalkış enerjisi uçuştan önce gelir. Uçuş: "tekrarla 4" içinde çağrı, sağa kaç, "sürekli tekrarla" içinde çağrı.',
   }),
   mission({
     kind: 'pekistir', title: 'Bileşik Koşullu Pilot', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate'], conds: ['aheadAndRightFree', 'ahead'], rev: 3,
-    brief: 'Güvenli uçuş: meteor **VE** sağ boşsa sağa; başka meteor varsa sola; yoksa düz. **5 kez** çağır, **sağa kaç**, sonra sürekli çağır. Korsan olayını da kur.',
+    brief: 'Meteor **VE** sağ boşsa sağa, yoksa sola ya da düz. **5 kez** çağır, **sağa kaç**, kalkan.',
     waves: gateWaves(['RFRFLrFFLFRF', 'RFLLRrFLLRLF', 'RFFLLrRRFLRF'], 5, { pirates: [2, 8], crystals: [3, 10], canyon: 86 }),
     solution: () => [safeFn(true), on('pirate', shield()), ...gateFlight(5, R)],
     hint: 'Tanımda VE koşulunun değilse dalına ikinci bir eğer koy. Uçuş: "tekrarla 5" içinde çağrı, sağa kaç, "sürekli tekrarla" içinde çağrı.',
   }),
   mission({
     kind: 'hata', title: 'Kalkıştan Önce Son Kontrol', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate', 'energy'], conds: SENSORS, rev: 2,
-    brief: 'Otopilotta tek bir yanlış değer var. Enerjiyi adım adım izle; ilk istasyona ulaşmaya yetecek şekilde düzelt.',
+    brief: 'Tek değer yanlış. İlk istasyona yetene kadar başlangıç enerjisini yükselt.',
     waves: gateWaves(['FFRFlLFFFRFF', 'FFRRlLLFFRFF', 'FLRFlRLLFFFF'], 4, { ...FINAL_ITEMS, crystals: [1, 7, 11], canyon: 87 }), initial: () => finalSolution(2), solution: () => finalSolution(),
     hint: 'İlk istasyon üçüncü sırada. 2 enerji yetmez; başlangıç değerini 3 yap.',
   }),
@@ -488,7 +488,7 @@ export const ADVANCED_LEVELS = [
     kind: 'final', title: 'Ana Gemiye Dönüş', tools: ALL_TOOLS, functions: ['safe'], events: ['pirate', 'energy'], conds: ['aheadAndRightFree', 'ahead'], rev: 3,
     boss: true, dock: true,   // son korsan Kızıl Kanca'dır; çıkışın ötesinde Atlas'ın kapısı durur
     library: true,
-    brief: 'Büyük final! Güvenli uçuş: meteor **VE** sağ boşsa sağa, başka meteor varsa sola, yoksa düz. Olaylarla şarj ol ve korun. 4 kez çağır, **sola kaç**, sonra sürekli çağır.',
+    brief: 'Sağ boşsa sağa, yoksa sola ya da düz. Şarj ol, korun. 4 kez çağır, sonra **sola kaç**.',
     waves: gateWaves(['RLFFlFFLFFFF', 'FFFRlFFRFRLF', 'FRRFlFFLRRLF'], 4, { ...FINAL_ITEMS, pirates: [2, 8, 11], crystals: [1, 7, 10] }), solution: () => finalSolution(3, true),
     hint: 'Önce fonksiyon ve iki olay. 3 enerjiyle kalk. "Tekrarla 4" içinde güvenli uçuşu çağır, sola kaç, sonra "sürekli tekrarla" içinde yine çağır.',
   }),

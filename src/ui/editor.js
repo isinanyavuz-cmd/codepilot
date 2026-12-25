@@ -1,6 +1,6 @@
 // Blok düzenleyici: paleti ve programı çizer; sürükle-bırak, dokunarak ekleme,
 // sayı ve koşul seçimi, silme ve geri alma işlerini yürütür. Fare ve dokunmatik çalışır.
-import { ACTIONS, CONDS, EVENTS, FUNCTIONS, TOOLS, isAction, create, count, find, remove, listOf } from '../engine/blocks.js';
+import { ACTIONS, CONDS, EVENTS, FUNCTIONS, TOOLS, isAction, create, count, find, remove, listOf, bodyKey, placeBlock } from '../engine/blocks.js';
 
 const icon = (id, cls = '') => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 32 32');
@@ -67,7 +67,7 @@ export function hatBlock() { return h('div', 'blk ev', icon('i-play'), 'kalkış
 
 export class Editor {
   /**
-   * @param o.ws, o.pal, o.pop  çalışma alanı, palet ve açılır kutu öğeleri
+   * @param o.ws, o.pal, o.pop, o.trash  çalışma alanı, palet, açılır kutu ve sürüklerken görünen çöp alanı
    * @param o.onChange          program değişince çağrılır
    * @param o.onTouch           çocuk düzenlemeye başlayınca çağrılır (uçuşu durdurmak için)
    * @param o.notify(kind)      'full' (blok sınırı), 'condtip', 'add', 'remove'
@@ -91,7 +91,7 @@ export class Editor {
   load(level, program, library = [], locked = false) {
     this.level = level; this.program = program; this.history = []; this.selected = null; this.library = library; this.locked = locked;
     this.ws.classList.toggle('multi', level.conds.length > 1);
-    this.closePop(); this.render(); this.renderPalette();
+    this.closePop(); this.setTrash(false); this.render(); this.renderPalette();
   }
 
   render() {
@@ -141,13 +141,21 @@ export class Editor {
 
   select(id) {
     for (const e of this.ws.querySelectorAll('.sel')) e.classList.remove('sel');
-    for (const e of this.ws.querySelectorAll('.del')) e.remove();
+    for (const e of this.ws.querySelectorAll('.ins')) e.classList.remove('ins');
+    for (const e of this.ws.querySelectorAll('.ins-tag, .del')) e.remove();
     this.selected = id;
     const e = this.el(id);
     if (!e) { this.selected = null; return; }
     e.classList.add('sel');
+    const head = e.classList.contains('c') ? e.firstElementChild : e;
+    const hit = find(this.program, id);
+    const key = hit && bodyKey(hit.block);
+    if (key) {
+      e.querySelector(`[data-list="${key}"]`)?.classList.add('ins');
+      head.append(h('span', 'ins-tag', 'içine'));
+    } else head.append(h('span', 'ins-tag', 'sonrasına'));
     const del = h('button', 'del', icon('i-trash')); del.setAttribute('aria-label', 'Sil');
-    (e.classList.contains('c') ? e.firstElementChild : e).append(del);
+    head.append(del);
   }
 
   // ---------- değişiklikler ----------
@@ -161,6 +169,7 @@ export class Editor {
     this.snapshot();
     this.closePop();
     this.program = [];
+    this.notify('remove');
     this.changed();
   }
   undo() {
@@ -211,8 +220,16 @@ export class Editor {
     else if (e.clientY < w.top + 34 && e.clientY > w.top - 20) this.ws.scrollTop -= 9;
   }
 
+  setTrash(on) {
+    const t = this.trash;
+    if (!t) return;
+    t.hidden = !on;
+    if (!on) t.classList.remove('hot');
+  }
+
   beginDrag(d) {
     d.active = true; this.select(null); this.closePop();
+    if (d.src.kind === 'move') this.setTrash(true);
     let inner;
     if (d.src.kind === 'new') { d.block = this.newBlock(d.src.type, d.src.name); inner = renderBlock(d.block); d.dx = 14; d.dy = 19; }
     else if (d.src.kind === 'move') { d.block = find(this.program, d.src.id).block; inner = d.src.el.cloneNode(true); d.src.el.classList.add('dragging'); }
@@ -229,6 +246,11 @@ export class Editor {
     const d = this.drag, under = document.elementFromPoint(x, y);
     d.marker.remove(); d.target = null;
     for (const e of this.ws.querySelectorAll('.condhit')) e.classList.remove('condhit', 'sensing');
+    const trash = this.trash;
+    const onTrash = !!(d.src.kind === 'move' && trash && !trash.hidden && under && (under === trash || trash.contains(under)));
+    if (trash) trash.classList.toggle('hot', onTrash);
+    d.ghost.classList.toggle('del', onTrash);
+    if (onTrash) { d.target = 'trash'; return; }
     const inWs = !!under && this.ws.contains(under);
     this.ws.classList.toggle('over', inWs);
     if (d.src.kind === 'cond') {
@@ -239,7 +261,6 @@ export class Editor {
     let list = under && under.closest('[data-list]');
     if (!list && inWs) list = this.stack;
     if (list && !this.ws.contains(list)) list = null;
-    d.ghost.classList.toggle('del', !list && d.src.kind === 'move');
     if (!list) return;
     if (d.src.kind === 'move' && d.src.el.contains(list)) { d.target = 'self'; return; }
     const kids = [...list.children].filter((k) => k.dataset.id && k !== d.src.el);
@@ -263,6 +284,7 @@ export class Editor {
     const d = this.drag;
     if (!d) return;
     this.drag = null;
+    this.setTrash(false);
     if (!d.active) return;
     d.ghost.remove(); d.marker.remove(); this.ws.classList.remove('over');
     d.src.el.classList.remove('dragging');
@@ -272,6 +294,8 @@ export class Editor {
     if (src.kind === 'cond') {
       if (!target) return;
       this.snapshot(); find(this.program, target.ifId).block.cond = src.cond; this.notify('add'); this.changed();
+    } else if (target === 'trash') {
+      if (src.kind === 'move') this.deleteBlock(src.id);
     } else if (target === 'self') {
       return;
     } else if (target) {
@@ -281,7 +305,9 @@ export class Editor {
       listOf(this.program, target.parent, target.key).splice(target.index, 0, block);
       this.notify('add'); this.changed();
     } else if (src.kind === 'move') {
-      this.deleteBlock(src.id);
+      // Çalışma alanının dışında, çöpün de dışında: blok silinmez, yerine döner.
+      d.src.el.classList.add('snap');
+      setTimeout(() => d.src.el.classList.remove('snap'), 320);
     }
   }
 
@@ -291,8 +317,11 @@ export class Editor {
     if (src.kind === 'new') {
       const block = this.newBlock(src.type, src.name);
       if (!this.canAdd(block)) return;
-      this.snapshot(); this.program.push(block); this.notify('add'); this.changed();
-      this.ws.scrollTop = this.ws.scrollHeight;
+      this.snapshot();
+      const keep = placeBlock(this.program, block, this.selected);
+      this.notify('add'); this.changed();
+      this.select(keep);
+      this.el(block.id)?.scrollIntoView({ block: 'nearest' });
     } else if (src.kind === 'cond') {
       const sel = this.selected && find(this.program, this.selected);
       if (sel && ['ifelse', 'until'].includes(sel.block.type)) { this.snapshot(); sel.block.cond = src.cond; this.notify('add'); this.changed(); }
